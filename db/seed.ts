@@ -1,9 +1,15 @@
 import { db } from './index.ts';
-import { businesses, businessSchedules } from './schema.ts';
+import { businesses, businessSchedules, services } from './schema.ts';
 
 async function main() {
   console.log("🌱 Seeding database...");
   try {
+    // Clean existing data in reverse order of relationships
+    console.log("Cleaning existing database data...");
+    await db.delete(businessSchedules);
+    await db.delete(services);
+    await db.delete(businesses);
+
     // 1. Insert the first business
     const [insertedBusiness] = await db.insert(businesses).values({
       name: "Relay Nail Salon",
@@ -27,6 +33,46 @@ async function main() {
 
     const insertedSchedules = await db.insert(businessSchedules).values(schedules).returning();
     console.log(`Inserted ${insertedSchedules.length} schedules.`);
+
+    // 3. Insert services
+    const servicesToInsert = [
+      {
+        businessId: insertedBusiness.id,
+        name: "Gel",
+        durationMinutes: 30,
+        price: 12000, // $120.00
+        description: "Aplicación de esmalte en gel semipermanente con secado en lámpara LED.",
+        isActive: true
+      },
+      {
+        businessId: insertedBusiness.id,
+        name: "Retiro",
+        durationMinutes: 45,
+        price: 12000, // $120.00
+        description: "Retiro cuidadoso de gel o acrílico sin dañar la uña natural.",
+        isActive: true
+      },
+      {
+        businessId: insertedBusiness.id,
+        name: "Acrílicas",
+        durationMinutes: 60,
+        price: 20000, // $200.00
+        description: "Set completo de uñas acrílicas esculpidas o con tips, incluye limado y esmaltado básico.",
+        isActive: true
+      },
+      {
+        businessId: insertedBusiness.id,
+        name: "Pedicure",
+        durationMinutes: 90,
+        price: 35000, // $350.00
+        description: "Tratamiento completo para pies: recorte, limado, remoción de cutícula, exfoliación y masaje.",
+        isActive: true
+      }
+    ];
+
+    const insertedServices = await db.insert(services).values(servicesToInsert).returning();
+    console.log(`Inserted ${insertedServices.length} services.`);
+
     console.log("🌱 Seeding completed successfully!");
   } catch (error) {
     console.error("❌ Seeding failed:", error);
