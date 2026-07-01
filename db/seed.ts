@@ -1,11 +1,12 @@
 import { db } from './index.ts';
-import { businesses, businessSchedules, services, businessSettings } from './schema.ts';
+import { businesses, businessSchedules, services, businessSettings, jobs } from './schema.ts';
 
 async function main() {
   console.log("🌱 Seeding database...");
   try {
     // Clean existing data in reverse order of relationships
     console.log("Cleaning existing database data...");
+    await db.delete(jobs);
     await db.delete(businessSettings);
     await db.delete(businessSchedules);
     await db.delete(services);

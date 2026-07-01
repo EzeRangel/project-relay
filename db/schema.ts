@@ -128,3 +128,17 @@ export const messages = pgTable('messages', {
   whatsappMessageId: text('whatsapp_message_id').unique(), // ID de WhatsApp/Kapso para control de duplicados
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+export const jobs = pgTable('jobs', {
+  id: serial('id').primaryKey(),
+  type: text('type').notNull(), // E.g., 'appointment.reminder', 'appointment.followup'
+  payload: jsonb('payload').notNull(), // Datos específicos del trabajo
+  runAt: timestamp('run_at').notNull(), // Cuándo debe ejecutarse
+  status: text('status', { enum: ['pending', 'processing', 'completed', 'failed'] })
+    .default('pending')
+    .notNull(),
+  attempts: integer('attempts').default(0).notNull(),
+  error: text('error'), // Mensaje de error si falla
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});

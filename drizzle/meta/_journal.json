@@ -57,6 +57,13 @@
       "when": 1782940485762,
       "tag": "0007_brief_pete_wisdom",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1782941556689,
+      "tag": "0008_short_natasha_romanoff",
+      "breakpoints": true
     }
   ]
 }
