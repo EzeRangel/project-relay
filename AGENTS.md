@@ -1,5 +1,157 @@
 <!-- BEGIN:nextjs-agent-rules -->
+
 # This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+
 <!-- END:nextjs-agent-rules -->
+
+## Project
+
+Project codename: **Relay**
+
+Relay is a WhatsApp-first AI receptionist for appointment-based businesses. The MVP focuses on helping small businesses (starting with nail salons) reduce no-shows, automate appointment confirmations, and save time managing conversations.
+
+The product is intentionally simple. It is **not** a complete scheduling platform or CRM. Every feature must directly support one of these goals:
+
+- Reduce missed appointments.
+- Save business owners time.
+- Increase appointment completion rate.
+
+## Tech Stack
+
+- Framework: Next.js
+- Database: PostgreSQL
+- ORM: Drizzle ORM
+- Messaging: Kapso (WhatsApp)
+- Runtime: Node.js
+
+## Development
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Run development server:
+
+```bash
+npm run dev
+```
+
+Create production build:
+
+```bash
+npm run build
+```
+
+Start production server:
+
+```bash
+npm run start
+```
+
+Lint:
+
+```bash
+npm run lint
+```
+
+## Testing
+
+Pending.
+
+---
+
+# Architecture
+
+The backend follows a service-oriented architecture.
+
+```
+Kapso Webhook
+        │
+        ▼
+Route Handler
+        │
+        ▼
+Conversation Router
+        │
+        ▼
+Application Service
+        │
+        ▼
+Repository
+        │
+        ▼
+PostgreSQL
+```
+
+Business logic must never live inside Route Handlers.
+
+## Conversation Flow
+
+The MVP does **not** use AI agents or tool calling.
+
+Instead, conversations are deterministic and implemented as a finite state machine.
+
+Typical flow:
+
+```
+START
+ ↓
+SERVICE
+ ↓
+DATE
+ ↓
+TIME
+ ↓
+CONFIRMATION
+ ↓
+BOOKED
+```
+
+The current conversation state is stored in the database.
+
+Incoming messages are routed using the current state instead of allowing an LLM to make business decisions.
+
+## Background Jobs
+
+A single cron job runs every minute.
+
+Its only responsibility is processing pending jobs.
+
+Supported job types:
+
+- appointment.reminder
+- appointment.followup
+
+Future jobs should be added by introducing new handlers instead of creating additional cron jobs.
+
+## Database
+
+Core entities:
+
+- businesses
+- business_schedules
+- business_settings
+- services
+- customers
+- appointments
+- appointment_services
+- conversations
+- messages
+- jobs
+
+Appointments are the central entity of the application.
+
+## Design Principles
+
+- Keep the MVP as small as possible.
+- Prefer deterministic business logic.
+- AI should assist with language understanding, not business decisions.
+- Route Handlers remain thin.
+- Business logic belongs in services.
+- Services communicate with repositories only.
+- Keep infrastructure inexpensive until product-market fit.
+- Optimize for simplicity and maintainability over abstraction.
