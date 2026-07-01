@@ -25,3 +25,17 @@ export const businessSchedules = pgTable('business_schedules', {
 }, (table) => [
   unique('business_weekday_unique').on(table.businessId, table.weekday)
 ]);
+
+export const services = pgTable('services', {
+  id: serial('id').primaryKey(),
+  businessId: integer('business_id')
+    .references(() => businesses.id, { onDelete: 'cascade' })
+    .notNull(),
+  name: text('name').notNull(),
+  description: text('description'),
+  price: integer('price').notNull(), // precio en centavos
+  durationMinutes: integer('duration_minutes').notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
