@@ -1,11 +1,12 @@
 import { db } from './index.ts';
-import { businesses, businessSchedules, services } from './schema.ts';
+import { businesses, businessSchedules, services, businessSettings } from './schema.ts';
 
 async function main() {
   console.log("🌱 Seeding database...");
   try {
     // Clean existing data in reverse order of relationships
     console.log("Cleaning existing database data...");
+    await db.delete(businessSettings);
     await db.delete(businessSchedules);
     await db.delete(services);
     await db.delete(businesses);
@@ -72,6 +73,14 @@ async function main() {
 
     const insertedServices = await db.insert(services).values(servicesToInsert).returning();
     console.log(`Inserted ${insertedServices.length} services.`);
+
+    // 4. Insert business settings
+    const [insertedSettings] = await db.insert(businessSettings).values({
+      businessId: insertedBusiness.id,
+      defaultReminderHours: 24,
+      greetingMessage: "¡Hola! Bienvenido a Relay Nail Salon. Soy tu asistente virtual de WhatsApp. ¿En qué te puedo ayudar hoy? Puedes preguntar por nuestros servicios, consultar horarios o agendar una cita directamente."
+    }).returning();
+    console.log("Inserted business settings:", insertedSettings);
 
     console.log("🌱 Seeding completed successfully!");
   } catch (error) {

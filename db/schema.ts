@@ -87,3 +87,16 @@ export const appointmentServices = pgTable('appointment_services', {
   durationMinutes: integer('duration_minutes').notNull(), // Duración reservada en minutos
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+export const businessSettings = pgTable('business_settings', {
+  id: serial('id').primaryKey(),
+  businessId: integer('business_id')
+    .references(() => businesses.id, { onDelete: 'cascade' })
+    .notNull(),
+  defaultReminderHours: integer('default_reminder_hours').default(24).notNull(),
+  greetingMessage: text('greeting_message'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => [
+  unique('business_settings_business_unique').on(table.businessId)
+]);
