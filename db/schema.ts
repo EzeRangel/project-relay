@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, boolean, integer, time, unique } from 'drizzle-orm/pg-core';
+import { pgTable, serial, text, timestamp, boolean, integer, time, unique, jsonb } from 'drizzle-orm/pg-core';
 
 export const businesses = pgTable('businesses', {
   id: serial('id').primaryKey(),
@@ -100,3 +100,31 @@ export const businessSettings = pgTable('business_settings', {
 }, (table) => [
   unique('business_settings_business_unique').on(table.businessId)
 ]);
+
+export const conversations = pgTable('conversations', {
+  id: serial('id').primaryKey(),
+  businessId: integer('business_id')
+    .references(() => businesses.id, { onDelete: 'cascade' })
+    .notNull(),
+  customerId: integer('customer_id')
+    .references(() => customers.id, { onDelete: 'cascade' })
+    .notNull(),
+  currentState: text('current_state').default('START').notNull(), // START, SERVICE, DATE, TIME, CONFIRMATION, BOOKED, HUMAN
+  stateData: jsonb('state_data'), // Almacena datos temporales de la reserva en progreso
+  status: text('status', { enum: ['active', 'closed'] }).default('active').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => [
+  unique('business_customer_active_conversation_unique').on(table.businessId, table.customerId, table.status)
+]);
+
+export const messages = pgTable('messages', {
+  id: serial('id').primaryKey(),
+  conversationId: integer('conversation_id')
+    .references(() => conversations.id, { onDelete: 'cascade' })
+    .notNull(),
+  senderType: text('sender_type', { enum: ['customer', 'bot', 'human'] }).notNull(),
+  content: text('content').notNull(),
+  whatsappMessageId: text('whatsapp_message_id').unique(), // ID de WhatsApp/Kapso para control de duplicados
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
