@@ -39,3 +39,17 @@ export const services = pgTable('services', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
+
+export const customers = pgTable('customers', {
+  id: serial('id').primaryKey(),
+  businessId: integer('business_id')
+    .references(() => businesses.id, { onDelete: 'cascade' })
+    .notNull(),
+  name: text('name'),
+  phone: text('phone').notNull(),
+  notes: text('notes'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => [
+  unique('business_customer_phone_unique').on(table.businessId, table.phone)
+]);
