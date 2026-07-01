@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, boolean } from 'drizzle-orm/pg-core';
+import { pgTable, serial, text, timestamp, boolean, integer, time, unique } from 'drizzle-orm/pg-core';
 
 export const businesses = pgTable('businesses', {
   id: serial('id').primaryKey(),
@@ -11,3 +11,17 @@ export const businesses = pgTable('businesses', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
+
+export const businessSchedules = pgTable('business_schedules', {
+  id: serial('id').primaryKey(),
+  businessId: integer('business_id')
+    .references(() => businesses.id, { onDelete: 'cascade' })
+    .notNull(),
+  weekday: integer('weekday').notNull(), // 0 = Domingo, 1 = Lunes, etc.
+  startTime: time('start_time').notNull(),
+  endTime: time('end_time').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => [
+  unique('business_weekday_unique').on(table.businessId, table.weekday)
+]);
