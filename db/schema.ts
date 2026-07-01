@@ -53,3 +53,37 @@ export const customers = pgTable('customers', {
 }, (table) => [
   unique('business_customer_phone_unique').on(table.businessId, table.phone)
 ]);
+
+export const appointments = pgTable('appointments', {
+  id: serial('id').primaryKey(),
+  businessId: integer('business_id')
+    .references(() => businesses.id, { onDelete: 'cascade' })
+    .notNull(),
+  customerId: integer('customer_id')
+    .references(() => customers.id, { onDelete: 'cascade' })
+    .notNull(),
+  status: text('status', { enum: ['pending', 'confirmed', 'cancelled', 'completed', 'no_show'] })
+    .default('pending')
+    .notNull(),
+  startsAt: timestamp('starts_at').notNull(),
+  endsAt: timestamp('ends_at').notNull(),
+  notes: text('notes'),
+  confirmedAt: timestamp('confirmed_at'),
+  cancelledAt: timestamp('cancelled_at'),
+  completedAt: timestamp('completed_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const appointmentServices = pgTable('appointment_services', {
+  id: serial('id').primaryKey(),
+  appointmentId: integer('appointment_id')
+    .references(() => appointments.id, { onDelete: 'cascade' })
+    .notNull(),
+  serviceId: integer('service_id')
+    .references(() => services.id, { onDelete: 'cascade' })
+    .notNull(),
+  priceAtBooking: integer('price_at_booking').notNull(), // Precio cobrado en centavos
+  durationMinutes: integer('duration_minutes').notNull(), // Duración reservada en minutos
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});

@@ -36,6 +36,13 @@
       "when": 1782938705805,
       "tag": "0004_noisy_stature",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1782939632727,
+      "tag": "0005_mature_azazel",
+      "breakpoints": true
     }
   ]
 }
