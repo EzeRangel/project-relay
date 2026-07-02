@@ -178,5 +178,10 @@ export class BookingService {
 
     return availableSlots;
   }
+
+  async isWeekdayOpen(businessId: number, weekday: number): Promise<boolean> {
+    const schedule = await this.scheduleRepo.findByBusinessIdAndWeekday(businessId, weekday);
+    return !!schedule;
+  }
 }
 

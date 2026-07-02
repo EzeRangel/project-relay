@@ -46,6 +46,7 @@ describe('ConversationEngine Unit Tests', () => {
       getOrCreateCustomer: vi.fn(),
       createAppointment: vi.fn(),
       getAvailableSlots: vi.fn(),
+      isWeekdayOpen: vi.fn(),
     } as unknown as BookingService;
 
     const intentParser = new ButtonIntentParser();
@@ -82,6 +83,8 @@ describe('ConversationEngine Unit Tests', () => {
         updatedAt: new Date(),
       },
     ]);
+
+    vi.mocked(bookingService.isWeekdayOpen).mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -422,5 +425,49 @@ describe('ConversationEngine Unit Tests', () => {
     });
 
     expect(result.nextState).toBe('SERVICE');
+  });
+
+  it('should only render open weekdays in date list options', async () => {
+    vi.mocked(conversationRepo.findActiveByBusinessAndPhone).mockResolvedValue({
+      id: 100,
+      businessId: mockBusinessId,
+      customerId: 5,
+      currentState: 'SERVICE',
+      status: 'active',
+      stateData: { serviceIds: [10], servicePhase: 'confirming', invalidAttemptsCount: 0 },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    // Mock Wednesdays (3) and Sundays (0) as closed
+    vi.mocked(bookingService.isWeekdayOpen).mockImplementation(async (busId, day) => {
+      return day !== 0 && day !== 3;
+    });
+
+    const result = await engine.processMessage({
+      businessId: mockBusinessId,
+      phone: mockPhone,
+      message: { text: '', buttonId: 'btn_add_service_no' },
+    });
+
+    expect(result.nextState).toBe('DATE');
+    expect(result.reply.list).toBeDefined();
+
+    const datesRows = result.reply.list!.sections[0].rows;
+    // Base date is Monday July 6, 2026.
+    // Mon (6th) -> open (1)
+    // Tue (7th) -> open (2)
+    // Wed (8th) -> closed (3) -> Omitted
+    // Thu (9th) -> open (4)
+    // Fri (10th) -> open (5)
+    // Sat (11th) -> open (6)
+    // Sun (12th) -> closed (0) -> Omitted
+    expect(datesRows.length).toBe(5);
+
+    expect(datesRows.find(r => r.id === 'dt_2026-07-08')).toBeUndefined();
+    expect(datesRows.find(r => r.id === 'dt_2026-07-12')).toBeUndefined();
+
+    // Check one that is open
+    expect(datesRows.find(r => r.id === 'dt_2026-07-06')).toBeDefined();
   });
 });

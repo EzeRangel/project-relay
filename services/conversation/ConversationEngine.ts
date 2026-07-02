@@ -336,6 +336,10 @@ export class ConversationEngine {
 
     for (let i = 0; i < 7; i++) {
       const date = new Date(baseDate.getTime() + i * 24 * 60 * 60 * 1000);
+      const isOpen = await this.bookingService.isWeekdayOpen(businessId, date.getDay());
+      if (!isOpen) {
+        continue;
+      }
       const yyyy = date.getFullYear();
       const mm = String(date.getMonth() + 1).padStart(2, '0');
       const dd = String(date.getDate()).padStart(2, '0');
