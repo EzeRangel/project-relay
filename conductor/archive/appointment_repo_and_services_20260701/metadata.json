@@ -1,0 +1,8 @@
+{
+  "track_id": "appointment_repo_and_services_20260701",
+  "type": "feature",
+  "status": "designed",
+  "created_at": "2026-07-01T23:18:00Z",
+  "updated_at": "2026-07-01T23:33:00Z",
+  "description": "Implement Appointment Repository and Core Booking & Reminder Services"
+}
