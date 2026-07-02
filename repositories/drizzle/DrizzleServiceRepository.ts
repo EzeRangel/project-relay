@@ -1,12 +1,11 @@
 import { eq, and, inArray } from 'drizzle-orm';
-import { db as globalDb } from '../../db/index';
 import { services } from '../../db/schema';
 import { IServiceRepository, Service } from '../interfaces/IServiceRepository';
 
 export class DrizzleServiceRepository implements IServiceRepository {
   private readonly db: any;
 
-  constructor(dbClient = globalDb) {
+  constructor(dbClient: any) {
     this.db = dbClient;
   }
 

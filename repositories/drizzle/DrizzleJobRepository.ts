@@ -1,12 +1,11 @@
 import { eq, and, lte, inArray, sql } from 'drizzle-orm';
-import { db as globalDb } from '../../db/index';
 import { jobs } from '../../db/schema';
 import { IJobRepository, Job, NewJob } from '../interfaces/IJobRepository';
 
 export class DrizzleJobRepository implements IJobRepository {
   private readonly db: any;
 
-  constructor(dbClient = globalDb) {
+  constructor(dbClient: any) {
     this.db = dbClient;
   }
 
