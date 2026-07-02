@@ -79,3 +79,6 @@ Architecture decisions finalized via design grill on 2026-07-01. See `spec.md` f
     - [x] Run tests to pass (Green phase)
     - [x] Verify coverage >80%
 - [x] Task: Conductor - User Manual Verification 'Phase 3: Reminder Service Integration' (Protocol in workflow.md)
+
+## Phase 4: Review Fixes
+- [x] Task: Apply review suggestions 83b0576
