@@ -44,24 +44,24 @@ Architecture decisions finalized via design grill on 2026-07-01. See `spec.md` f
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Repositories' (Protocol in workflow.md)
 
 ## Phase 2: Booking Service Integration
-- [~] Task: Refactor `BookingService` constructor for DI
-    - [ ] Remove hardcoded `new Drizzle*Repository()` calls
-    - [ ] Accept repos via constructor parameters
-- [ ] Task: Create `BookingError` domain error class
-    - [ ] Define codes: `OUTSIDE_BUSINESS_HOURS`, `SLOT_OVERLAP`, `SERVICE_UNAVAILABLE`
-- [ ] Task: Write unit tests for `BookingService.createAppointment`
-    - [ ] Test: appointment created when slot is open and no overlap
-    - [ ] Test: rejected when outside business hours → `OUTSIDE_BUSINESS_HOURS`
-    - [ ] Test: rejected when overlapping a confirmed appointment → `SLOT_OVERLAP`
-    - [ ] Test: allowed when overlapping a cancelled appointment (filtered by service)
-- [ ] Task: Implement `BookingService.createAppointment`
-    - [ ] Convert Date → weekday + local time for schedule query
-    - [ ] Validate against business schedule
-    - [ ] Check overlaps via `findOverlapping` + status filter
-    - [ ] Create appointment + services atomically via `createWithServices`
-    - [ ] Run tests to pass (Green phase)
-    - [ ] Verify coverage >80%
-- [ ] Task: Conductor - User Manual Verification 'Phase 2: Booking Service Integration' (Protocol in workflow.md)
+- [x] Task: Refactor `BookingService` constructor for DI
+    - [x] Remove hardcoded `new Drizzle*Repository()` calls
+    - [x] Accept repos via constructor parameters
+- [x] Task: Create `BookingError` domain error class
+    - [x] Define codes: `OUTSIDE_BUSINESS_HOURS`, `SLOT_OVERLAP`, `SERVICE_UNAVAILABLE`
+- [x] Task: Write unit tests for `BookingService.createAppointment`
+    - [x] Test: appointment created when slot is open and no overlap
+    - [x] Test: rejected when outside business hours → `OUTSIDE_BUSINESS_HOURS`
+    - [x] Test: rejected when overlapping a confirmed appointment → `SLOT_OVERLAP`
+    - [x] Test: allowed when overlapping a cancelled appointment (filtered by service)
+- [x] Task: Implement `BookingService.createAppointment`
+    - [x] Convert Date → weekday + local time for schedule query
+    - [x] Validate against business schedule
+    - [x] Check overlaps via `findOverlapping` + status filter
+    - [x] Create appointment + services atomically via `createWithServices`
+    - [x] Run tests to pass (Green phase)
+    - [x] Verify coverage >80%
+- [~] Task: Conductor - User Manual Verification 'Phase 2: Booking Service Integration' (Protocol in workflow.md)
 
 ## Phase 3: Reminder Service Integration
 - [ ] Task: Refactor `ReminderService` constructor for DI
