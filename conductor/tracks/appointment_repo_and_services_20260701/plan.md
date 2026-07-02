@@ -41,10 +41,10 @@ Architecture decisions finalized via design grill on 2026-07-01. See `spec.md` f
 - [x] Task: Implement `DrizzleBusinessSettingsRepository`
     - [x] Run tests to pass (Green phase)
     - [x] Verify coverage >80%
-- [~] Task: Conductor - User Manual Verification 'Phase 1: Repositories' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 1: Repositories' (Protocol in workflow.md)
 
 ## Phase 2: Booking Service Integration
-- [ ] Task: Refactor `BookingService` constructor for DI
+- [~] Task: Refactor `BookingService` constructor for DI
     - [ ] Remove hardcoded `new Drizzle*Repository()` calls
     - [ ] Accept repos via constructor parameters
 - [ ] Task: Create `BookingError` domain error class
