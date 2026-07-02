@@ -1,5 +1,5 @@
-import { db } from './index.ts';
-import { businesses, businessSchedules, services, businessSettings, jobs } from './schema.ts';
+import { db } from './index';
+import { businesses, businessSchedules, services, businessSettings, jobs } from './schema';
 
 async function main() {
   console.log("🌱 Seeding database...");
