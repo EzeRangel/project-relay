@@ -60,7 +60,35 @@ npm run lint
 
 ## Testing
 
-Pending.
+The project uses **Vitest** for testing, with integration tests running against ephemeral PostgreSQL database branches provided by **`neon-testing`**.
+
+### Environment Variables
+Ensure the following credentials are configured in your `.env.local` file for integration tests:
+```env
+NEON_API_KEY="your-neon-api-key"
+NEON_PROJECT_ID="your-neon-project-id"
+```
+These allow the test setup to communicate with Neon's API to provision and destroy isolated database branches.
+
+### Running Tests
+- **Interactive Watch Mode:**
+  ```bash
+  npm run test
+  ```
+- **Single Run:**
+  ```bash
+  npm run test:run
+  ```
+- **Run Specific Test File:**
+  ```bash
+  npm run test:run path/to/file.test.ts
+  ```
+
+### Integration Tests Architecture
+- Each test file registers the Neon testing lifecycle via `neonTesting()` in `test-setup.ts`.
+- Before running the tests in a file, `neon-testing` automatically clones a temporary branch from the parent branch `dev` (which contains the migrated schema and seed data).
+- The ephemeral branch's connection URI is dynamically injected into `process.env.DATABASE_URL` for the database client.
+- Once all tests in the file complete, the ephemeral branch is automatically deleted.
 
 ---
 
