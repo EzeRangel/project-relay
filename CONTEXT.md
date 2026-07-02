@@ -43,3 +43,4 @@
 
 - **Reminder window comes from `business_settings`.**
   `ReminderService` reads `defaultReminderHours` via a `BusinessSettingsRepository` each cycle. No hardcoded values.
+
