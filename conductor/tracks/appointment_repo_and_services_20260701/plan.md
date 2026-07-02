@@ -64,18 +64,18 @@ Architecture decisions finalized via design grill on 2026-07-01. See `spec.md` f
 - [x] Task: Conductor - User Manual Verification 'Phase 2: Booking Service Integration' (Protocol in workflow.md)
 
 ## Phase 3: Reminder Service Integration
-- [~] Task: Refactor `ReminderService` constructor for DI
-    - [ ] Accept repos via constructor parameters
-- [ ] Task: Write unit tests for `ReminderService.processReminders`
-    - [ ] Test: enqueues reminder job for confirmed appointment within window
-    - [ ] Test: skips appointment that already has pending reminder job (dedup)
-    - [ ] Test: reads defaultReminderHours from settings
-    - [ ] Test: does nothing when no upcoming confirmed appointments
-- [ ] Task: Implement `ReminderService.processReminders`
-    - [ ] Read defaultReminderHours from BusinessSettingsRepository
-    - [ ] Query findUpcomingConfirmed in [now, now + window)
-    - [ ] Check existing jobs for dedup
-    - [ ] Enqueue appointment.reminder jobs
-    - [ ] Run tests to pass (Green phase)
-    - [ ] Verify coverage >80%
-- [ ] Task: Conductor - User Manual Verification 'Phase 3: Reminder Service Integration' (Protocol in workflow.md)
+- [x] Task: Refactor `ReminderService` constructor for DI
+    - [x] Accept repos via constructor parameters
+- [x] Task: Write unit tests for `ReminderService.processReminders`
+    - [x] Test: enqueues reminder job for confirmed appointment within window
+    - [x] Test: skips appointment that already has pending reminder job (dedup)
+    - [x] Test: reads defaultReminderHours from settings
+    - [x] Test: does nothing when no upcoming confirmed appointments
+- [x] Task: Implement `ReminderService.processReminders`
+    - [x] Read defaultReminderHours from BusinessSettingsRepository
+    - [x] Query findUpcomingConfirmed in [now, now + window)
+    - [x] Check existing jobs for dedup
+    - [x] Enqueue appointment.reminder jobs
+    - [x] Run tests to pass (Green phase)
+    - [x] Verify coverage >80%
+- [x] Task: Conductor - User Manual Verification 'Phase 3: Reminder Service Integration' (Protocol in workflow.md)
