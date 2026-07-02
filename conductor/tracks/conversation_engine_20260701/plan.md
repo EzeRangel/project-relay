@@ -19,9 +19,9 @@
 - [x] Task: Add Unit Tests for all FSM state transitions in `ConversationEngine.test.ts`
 - [x] Task: Conductor - User Manual Verification 'Phase 2: Domain Logic & FSM' (Protocol in workflow.md)
 
-## Phase 3: Route Handler & Integration
-- [ ] Task: Create Kapso webhook route handler in `app/api/webhook/route.ts`
-- [ ] Task: Wire `ConversationEngine` + `BookingService` + repositories in the handler
-- [ ] Task: Implement reply rendering (text, list, buttons payloads)
-- [ ] Task: Add integration tests for the full message → reply flow
-- [ ] Task: Conductor - User Manual Verification 'Phase 3: Route Handler & Integration' (Protocol in workflow.md)
+## Phase 3: Route Handler & Integration [checkpoint: 98bb77d]
+- [x] Task: Create Kapso webhook route handler in `app/api/webhook/route.ts`
+- [x] Task: Wire `ConversationEngine` + `BookingService` + repositories in the handler
+- [x] Task: Implement reply rendering (text, list, buttons payloads)
+- [x] Task: Add integration tests for the full message → reply flow
+- [x] Task: Conductor - User Manual Verification 'Phase 3: Route Handler & Integration' (Protocol in workflow.md)
