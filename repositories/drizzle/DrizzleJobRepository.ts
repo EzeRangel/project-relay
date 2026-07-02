@@ -4,7 +4,7 @@ import { jobs } from '../../db/schema';
 import { IJobRepository, Job, NewJob } from '../interfaces/IJobRepository';
 
 export class DrizzleJobRepository implements IJobRepository {
-  private db: any;
+  private readonly db: any;
 
   constructor(dbClient = globalDb) {
     this.db = dbClient;

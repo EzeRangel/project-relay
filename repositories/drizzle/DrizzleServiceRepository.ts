@@ -4,7 +4,7 @@ import { services } from '../../db/schema';
 import { IServiceRepository, Service } from '../interfaces/IServiceRepository';
 
 export class DrizzleServiceRepository implements IServiceRepository {
-  private db: any;
+  private readonly db: any;
 
   constructor(dbClient = globalDb) {
     this.db = dbClient;

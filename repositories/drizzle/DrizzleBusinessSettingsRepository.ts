@@ -6,7 +6,7 @@ import {
 } from '../interfaces/IBusinessSettingsRepository';
 
 export class DrizzleBusinessSettingsRepository implements IBusinessSettingsRepository {
-  private db: any;
+  private readonly db: any;
 
   constructor(dbClient: any) {
     this.db = dbClient;

@@ -7,11 +7,11 @@ import { BookingError } from './BookingError';
 import { getLocalTimeInTimezone } from '../lib/time';
 
 export class BookingService {
-  private customerRepo: ICustomerRepository;
-  private serviceRepo: IServiceRepository;
-  private appointmentRepo: IAppointmentRepository;
-  private scheduleRepo: IBusinessScheduleRepository;
-  private businessRepo: IBusinessRepository;
+  private readonly customerRepo: ICustomerRepository;
+  private readonly serviceRepo: IServiceRepository;
+  private readonly appointmentRepo: IAppointmentRepository;
+  private readonly scheduleRepo: IBusinessScheduleRepository;
+  private readonly businessRepo: IBusinessRepository;
 
   constructor(
     customerRepo: ICustomerRepository,

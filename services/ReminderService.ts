@@ -3,9 +3,9 @@ import { IAppointmentRepository } from '../repositories/interfaces/IAppointmentR
 import { IBusinessSettingsRepository } from '../repositories/interfaces/IBusinessSettingsRepository';
 
 export class ReminderService {
-  private jobRepo: IJobRepository;
-  private appointmentRepo: IAppointmentRepository;
-  private settingsRepo: IBusinessSettingsRepository;
+  private readonly jobRepo: IJobRepository;
+  private readonly appointmentRepo: IAppointmentRepository;
+  private readonly settingsRepo: IBusinessSettingsRepository;
 
   constructor(
     jobRepo: IJobRepository,

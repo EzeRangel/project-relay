@@ -9,7 +9,7 @@ import {
 } from '../interfaces/IAppointmentRepository';
 
 export class DrizzleAppointmentRepository implements IAppointmentRepository {
-  private db: any;
+  private readonly db: any;
 
   constructor(dbClient: any) {
     this.db = dbClient;

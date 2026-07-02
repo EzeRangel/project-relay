@@ -6,7 +6,7 @@ import {
 } from '../interfaces/IBusinessScheduleRepository';
 
 export class DrizzleBusinessScheduleRepository implements IBusinessScheduleRepository {
-  private db: any;
+  private readonly db: any;
 
   constructor(dbClient: any) {
     this.db = dbClient;

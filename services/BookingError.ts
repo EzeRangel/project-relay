@@ -1,7 +1,7 @@
 export type BookingErrorCode = 'OUTSIDE_BUSINESS_HOURS' | 'SLOT_OVERLAP' | 'SERVICE_UNAVAILABLE';
 
 export class BookingError extends Error {
-  public code: BookingErrorCode;
+  readonly code: BookingErrorCode;
 
   constructor(code: BookingErrorCode, message: string) {
     super(message);

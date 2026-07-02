@@ -3,7 +3,7 @@ import { businesses } from '../../db/schema';
 import { IBusinessRepository, Business } from '../interfaces/IBusinessRepository';
 
 export class DrizzleBusinessRepository implements IBusinessRepository {
-  private db: any;
+  private readonly db: any;
 
   constructor(dbClient: any) {
     this.db = dbClient;
