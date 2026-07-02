@@ -61,10 +61,10 @@ Architecture decisions finalized via design grill on 2026-07-01. See `spec.md` f
     - [x] Create appointment + services atomically via `createWithServices`
     - [x] Run tests to pass (Green phase)
     - [x] Verify coverage >80%
-- [~] Task: Conductor - User Manual Verification 'Phase 2: Booking Service Integration' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 2: Booking Service Integration' (Protocol in workflow.md)
 
 ## Phase 3: Reminder Service Integration
-- [ ] Task: Refactor `ReminderService` constructor for DI
+- [~] Task: Refactor `ReminderService` constructor for DI
     - [ ] Accept repos via constructor parameters
 - [ ] Task: Write unit tests for `ReminderService.processReminders`
     - [ ] Test: enqueues reminder job for confirmed appointment within window
