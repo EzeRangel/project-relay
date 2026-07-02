@@ -9,4 +9,5 @@ export interface IJobRepository {
   findPendingJobsToRun(): Promise<Job[]>;
   markAsProcessing(id: number): Promise<Job>;
   updateStatus(id: number, status: 'completed' | 'failed', error?: string | null): Promise<Job>;
+  findActiveJobsByTypeAndAppointmentId(type: string, appointmentId: number): Promise<Job[]>;
 }
