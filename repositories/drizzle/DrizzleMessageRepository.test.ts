@@ -75,4 +75,21 @@ describe('DrizzleMessageRepository Integration Tests', () => {
     expect(list[0].senderType).toBe('customer');
     expect(list[1].senderType).toBe('bot');
   });
+
+  it('should find message by whatsapp message id', async () => {
+    const uniqueWaId = `wa_msg_unique_${Date.now()}`;
+    await messageRepo.create({
+      conversationId: testConversationId,
+      senderType: 'customer',
+      content: 'Find me',
+      whatsappMessageId: uniqueWaId,
+    });
+
+    const found = await messageRepo.findByWhatsappMessageId(uniqueWaId);
+    expect(found).not.toBeNull();
+    expect(found!.content).toBe('Find me');
+
+    const notFound = await messageRepo.findByWhatsappMessageId('non_existent');
+    expect(notFound).toBeNull();
+  });
 });

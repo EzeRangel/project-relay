@@ -23,4 +23,13 @@ export class DrizzleMessageRepository implements IMessageRepository {
       .from(messages)
       .where(eq(messages.conversationId, conversationId));
   }
+
+  async findByWhatsappMessageId(whatsappMessageId: string): Promise<Message | null> {
+    const result = await this.db
+      .select()
+      .from(messages)
+      .where(eq(messages.whatsappMessageId, whatsappMessageId))
+      .limit(1);
+    return result[0] || null;
+  }
 }

@@ -112,5 +112,71 @@ export class BookingService {
       servicesInput
     );
   }
+
+  async getAvailableSlots(input: {
+    businessId: number;
+    serviceIds: number[];
+    dateStr: string; // YYYY-MM-DD
+  }): Promise<Date[]> {
+    const { businessId, serviceIds, dateStr } = input;
+
+    const business = await this.businessRepo.findById(businessId);
+    if (!business) {
+      return [];
+    }
+
+    if (serviceIds.length === 0) {
+      return [];
+    }
+    const services = await this.serviceRepo.findByIds(serviceIds);
+    if (services.length !== serviceIds.length || services.some(s => !s.isActive)) {
+      return [];
+    }
+    const totalDuration = services.reduce((acc, s) => acc + s.durationMinutes, 0);
+
+    const tempDate = new Date(`${dateStr}T12:00:00`);
+    const { weekday } = getLocalTimeInTimezone(tempDate, business.timezone);
+
+    const schedule = await this.scheduleRepo.findByBusinessIdAndWeekday(businessId, weekday);
+    if (!schedule) {
+      return [];
+    }
+
+    const [startH, startM] = schedule.startTime.split(':').map(Number);
+    const [endH, endM] = schedule.endTime.split(':').map(Number);
+
+    const dayStart = new Date(`${dateStr}T${String(startH).padStart(2, '0')}:${String(startM).padStart(2, '0')}:00`);
+    const dayEnd = new Date(`${dateStr}T${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}:00`);
+
+    const overlapping = await this.appointmentRepo.findOverlapping(businessId, dayStart, dayEnd);
+    const activeAppointments = overlapping.filter(
+      app => app.status === 'confirmed' || app.status === 'pending'
+    );
+
+    const availableSlots: Date[] = [];
+    let currentSlotStart = new Date(dayStart.getTime());
+
+    const slotStepMs = 30 * 60 * 1000;
+    const totalDurationMs = totalDuration * 60 * 1000;
+
+    while (currentSlotStart.getTime() + totalDurationMs <= dayEnd.getTime()) {
+      const currentSlotEnd = new Date(currentSlotStart.getTime() + totalDurationMs);
+
+      const hasOverlap = activeAppointments.some(app => {
+        return app.startsAt.getTime() < currentSlotEnd.getTime() && app.endsAt.getTime() > currentSlotStart.getTime();
+      });
+
+      if (!hasOverlap) {
+        const now = new Date();
+        if (currentSlotStart.getTime() >= now.getTime()) {
+          availableSlots.push(new Date(currentSlotStart.getTime()));
+        }
+      }
+
+      currentSlotStart = new Date(currentSlotStart.getTime() + slotStepMs);
+    }
+
+    return availableSlots;
+  }
 }
 

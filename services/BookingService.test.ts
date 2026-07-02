@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BookingService } from './BookingService';
 import { BookingError } from './BookingError';
 import { ICustomerRepository } from '../repositories/interfaces/ICustomerRepository';
@@ -356,5 +356,82 @@ describe('BookingService Unit Tests', () => {
     });
 
     expect(appointment.id).toBe(101);
+  });
+
+  describe('getAvailableSlots', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-07-06T00:00:00'));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('should return available slots within business hours and excluding overlaps', async () => {
+      vi.mocked(mockBusinessRepo.findById).mockResolvedValue({
+        id: 1,
+        name: 'Test Salon',
+        timezone: 'America/Mazatlan',
+        phone: null,
+        whatsappPhoneNumber: null,
+        address: null,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      vi.mocked(mockServiceRepo.findByIds).mockResolvedValue([
+        {
+          id: 10,
+          businessId: 1,
+          name: 'Manicure',
+          description: null,
+          price: 15000,
+          durationMinutes: 30,
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ]);
+
+      vi.mocked(mockScheduleRepo.findByBusinessIdAndWeekday).mockResolvedValue({
+        id: 1,
+        businessId: 1,
+        weekday: 1,
+        startTime: '09:00:00',
+        endTime: '11:00:00',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      vi.mocked(mockAppointmentRepo.findOverlapping).mockResolvedValue([
+        {
+          id: 99,
+          businessId: 1,
+          customerId: 8,
+          status: 'confirmed',
+          startsAt: new Date('2026-07-06T09:30:00'),
+          endsAt: new Date('2026-07-06T10:00:00'),
+          notes: null,
+          confirmedAt: new Date(),
+          cancelledAt: null,
+          completedAt: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ]);
+
+      const slots = await bookingService.getAvailableSlots({
+        businessId: 1,
+        serviceIds: [10],
+        dateStr: '2026-07-06',
+      });
+
+      expect(slots.length).toBe(3);
+      expect(slots[0].toISOString()).toBe(new Date('2026-07-06T09:00:00').toISOString());
+      expect(slots[1].toISOString()).toBe(new Date('2026-07-06T10:00:00').toISOString());
+      expect(slots[2].toISOString()).toBe(new Date('2026-07-06T10:30:00').toISOString());
+    });
   });
 });
