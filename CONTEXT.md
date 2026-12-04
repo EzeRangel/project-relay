@@ -44,3 +44,30 @@
 - **Reminder window comes from `business_settings`.**
   `ReminderService` reads `defaultReminderHours` via a `BusinessSettingsRepository` each cycle. No hardcoded values.
 
+## Commitments and payments (v0.2)
+
+- **A Commitment is the business truth; a Charge is a request to pay.**
+  The commitment holds what the client owes: client, service, date, total, optional deposit. The charge holds what was asked of the payer. They only diverge in demo mode.
+
+- **A Charge is not a Payment.**
+  A charge is a CoDi payment request (push, QR, or link). A payment is a settled transfer, identified by Pey's `transactionId`. One charge may produce zero, one, or many payments: a QR is payable until it expires, and the demo QR never expires. See `docs/adr/0002-cobro-no-es-pago.md`.
+
+- **Two amounts per charge.**
+  `amount_cents` is what the client owes. `charged_amount_cents` is what was actually sent to Pey. In demo mode the second is one cent and the first is untouched. Never collapse them.
+
+- **Commitments advance on payment, not on charge.**
+  Sending a push moves no money. `AWAITING_DEPOSIT` becomes `CONFIRMED` when the deposit is paid, never when the request is sent.
+
+- **A demo charge has no commitment.**
+  Charges created for the public demo exist so anyone can pay and watch the project react. They never touch a commitment's balance.
+
+- **Only the owner's `SÍ` executes a charge.**
+  A draft becomes executable through one act: an owner message matching the confirmation pattern, arriving after the draft exists. The model cannot produce it.
+
+- **The model never produces an amount, a phone number, or a confirmation.**
+  Amounts are computed in code from the commitment; phones come from the database. The model interprets language and chooses tools.
+
+- **The payer's financial data is never stored.**
+  Pey webhooks carry the payer's CLABE. Only an allowlisted set of fields is persisted; the raw payload is never written.
+
+
