@@ -66,10 +66,13 @@ Reference: [spec.md](./spec.md)
 
 ## Phase 5: Pey Webhook, Polling, and Notifications
 
+> The payload capture below was pulled forward to December 4 to de-risk the
+> unverified `PAID` path before any service depends on it.
+
 - [ ] Task: Write failing tests for signature verification and payment deduplication
 - [ ] Task: Implement `POST /api/pey/webhook` reading the raw body before parsing, persisting allowlisted fields only
 - [ ] Task: Create the Pey webhook in `portal.pey.mx/developers` pointing at the Vercel URL and store `PEY_WEBHOOK_SECRET`
-- [ ] Task: Capture one real approved $0.01 payment; save the payload and headers as a test fixture
+- [~] Task: Capture one real approved $0.01 payment; save the payload and headers as a test fixture
 - [ ] Task: On `codi.pn.payment_received`, record the `Payment`, mark the charge `PAID`, advance the commitment, and notify the owner via Kapso
 - [ ] Task: Implement `refreshPendingPayments()` using `GET /transaction/{id}` and expiry handling
 - [ ] Task: Call `refreshPendingPayments()` from `/api/demo/state` with a 10-second cache and only when a charge is `PENDING`
