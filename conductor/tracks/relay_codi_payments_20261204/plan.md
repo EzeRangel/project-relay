@@ -15,16 +15,16 @@ Reference: [spec.md](./spec.md)
 
 ## Phase 1: Data Model and Repositories
 
-- [ ] Task: Write failing integration tests for `DrizzleCommitmentRepository`
-- [ ] Task: Add `commitments`, `charge_drafts`, `charges`, `payments`, and `webhook_events` tables to `db/schema.ts`
-- [ ] Task: Generate and apply migration `0009_*`
-- [ ] Task: Define `ICommitmentRepository`, `IChargeDraftRepository`, `IChargeRepository`, `IPaymentRepository`, and `IWebhookEventRepository`
-- [ ] Task: Implement `DrizzleCommitmentRepository` and pass its tests
-- [ ] Task: Write failing integration tests for the charge draft, charge, and payment repositories
-- [ ] Task: Implement `DrizzleChargeDraftRepository` and `DrizzleChargeRepository`
-- [ ] Task: Implement `DrizzlePaymentRepository` with idempotent `createIfAbsent(transactionId, ...)`
-- [ ] Task: Implement `DrizzleWebhookEventRepository` with idempotent `createIfAbsent(webhookId, ...)`
-- [ ] Task: Verify repository tests pass against ephemeral Neon branches
+- [x] Task: Write failing integration tests for `DrizzleCommitmentRepository` [b408ac3]
+- [x] Task: Add `commitments`, `charge_drafts`, `charges`, `payments`, and `webhook_events` tables to `db/schema.ts` [b408ac3]
+- [x] Task: Generate and apply migration `0009_*` [b408ac3]
+- [x] Task: Define `ICommitmentRepository`, `IChargeDraftRepository`, `IChargeRepository`, `IPaymentRepository`, and `IWebhookEventRepository` [b408ac3]
+- [x] Task: Implement `DrizzleCommitmentRepository` and pass its tests [b408ac3]
+- [x] Task: Write failing integration tests for the charge draft, charge, and payment repositories [b408ac3]
+- [x] Task: Implement `DrizzleChargeDraftRepository` and `DrizzleChargeRepository` [b408ac3]
+- [x] Task: Implement `DrizzlePaymentRepository` with idempotent `createIfAbsent(transactionId, ...)` [b408ac3]
+- [x] Task: Implement `DrizzleWebhookEventRepository` with idempotent `createIfAbsent(webhookId, ...)` [b408ac3]
+- [x] Task: Verify repository tests pass against ephemeral Neon branches [b408ac3]
 - [ ] Task: Conductor - User Manual Verification 'Phase 1: Data Model and Repositories' (Protocol in workflow.md)
 
 > `numRef` is sent as `0` (Pey's default). Charges are reconciled by
