@@ -10,6 +10,23 @@ This document details the tech stack used in Project Relay.
 - **Messaging**: Kapso (WhatsApp Integration Provider)
 - **Package Manager**: npm / pnpm (preferred by user for commands)
 
+## Pivot Additions (2026-12-04)
+
+The CoDi payments pivot adds the following technologies. See
+`tracks/relay_codi_payments_20261204/spec.md` for the full rationale.
+
+- **Payments**: Pey CoDi API (`https://api.pey.mx`). Production only; test
+  with $0.01 MXN. Auth via `Authorization: Bearer`.
+- **LLM**: Google Gemini with function calling
+  (`GEMINI_API_KEY`, `GEMINI_LLM_MODEL`). Budget: ~100 MXN.
+- **Scheduling**: Upstash QStash for reminder callbacks (Vercel Hobby cron is
+  too limited).
+- **Validation**: `zod` for Pey request/response schemas.
+- **Deploy**: Vercel (public HTTPS URL required for webhooks and payment links).
+
+The existing Kapso integration runs on the sandbox number for the hackathon:
+text and interactive messages only, no templates, single recipient.
+
 ## Guidelines
 - Keep the MVP small and lightweight.
 - Decouple database interactions using the Repository Pattern.
