@@ -1,0 +1,3 @@
+Task: Install zod and write failing tests for the Pey client with a mocked fetch.
+Files: package.json, package-lock.json (zod 4.6.7), lib/pey/client.test.ts.
+Why: the tests encode the request/response shapes from docs.pey.mx/openapi.json so the client is built against the published contract, not memory.
