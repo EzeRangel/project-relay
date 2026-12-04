@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { verifyPeySignature } from '../../../../lib/pey/signature';
 
 /**
  * Temporary capture endpoint for Pey webhooks.
@@ -40,6 +41,14 @@ export async function POST(request: Request) {
     'user-agent': request.headers.get('user-agent'),
   };
 
+  const signature = verifyPeySignature({
+    rawBody: raw,
+    id: headers['webhook-id'],
+    timestamp: headers['webhook-timestamp'],
+    signatureHeader: headers['webhook-signature'],
+    secret: process.env.PEY_WEBHOOK_SECRET ?? '',
+  });
+
   let body: unknown = raw;
 
   try {
@@ -48,7 +57,7 @@ export async function POST(request: Request) {
     // Not JSON: keep the raw text so the shape is still visible.
   }
 
-  console.log('[pey-webhook-capture]', JSON.stringify({ headers, body }));
+  console.log('[pey-webhook-capture]', JSON.stringify({ signature, headers, body }));
 
   return NextResponse.json({ ok: true });
 }

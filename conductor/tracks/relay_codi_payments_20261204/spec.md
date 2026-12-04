@@ -224,7 +224,17 @@ Verified against `docs.pey.mx` and `openapi.json`:
 - Test bank account: CLABE `012180015826225713`, active immediately, **payments are not refunded**.
 - No list endpoint for bank accounts; the ULID comes from the portal or the `POST /bank-account` response.
 
-**Verified on December 4, 2026:** a $0.01 push reached the owner's phone and was rejected. The push path, the API key and the CoDi directory entry all work. The `PAID` path is not yet verified.
+**Verified on December 4, 2026:** a $0.01 push reached the owner's phone and was approved. The push path, the API key, the CoDi directory entry and the payment webhook all work.
+
+Observed webhook, `codi.pn.payment_received`:
+
+- Headers: `webhook-id: msg_<64 hex>`, `webhook-timestamp: <unix seconds>`, `webhook-signature: v1,<base64 HMAC-SHA256>`, `user-agent: python-requests/2.32.3`.
+- The signed content is `{id}.{timestamp}.{rawBody}`; the secret is `whsec_` + base64, decoded before use.
+- `amount` is a JSON **number** (0.01), not a string. Convert with `Math.round(amount * 100)`.
+- `datePaid` is in **Unix seconds**.
+- `bankAccountId` arrives as **`null`** when it was omitted, despite the docs saying it is absent.
+- `metadata` carries `accountType`, `bankCode`, `clabe`, `description`, `numRef`, `trackingKey`. Only `description` and `numRef` are safe to keep; `clabe` and `trackingKey` are never stored.
+
 
 ### Kapso (WhatsApp)
 
@@ -331,7 +341,7 @@ Removed: `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY`
 
 ## 14. Risks and open questions
 
-- **The `PAID` path is unverified.** The December 4 push was rejected. A full approved payment, its webhook, and its signature must be captured before the demo depends on it.
+- **Signature verification is implemented but not yet confirmed against a live delivery.** The December 4 capture proved the payload shape; the HMAC still has to match on a real request. Until it does, treat the webhook as unauthenticated.
 - **The fixed demo QR is public.** Anyone can pay it, which is the point, but it also means the panel fills with strangers' payments. Accepted; the reset token exists for rehearsals.
 - **Database persistence.** The public demo cannot point at an ephemeral Neon branch, and the reset endpoint must not be callable by visitors.
 - **Kapso sandbox sessions expire.** Reactivate immediately before recording; a session dying mid-take kills the video.
@@ -344,7 +354,7 @@ Removed: `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY`
 
 | Day | Focus |
 | --- | --- |
-| Fri Dec 4 | Spec/plan aligned, API key linked to CoDi, push verified, postulation filed |
+| Fri Dec 4 | Spec/plan aligned, API key linked to CoDi, push and webhook verified, postulation filed |
 | Sat Dec 5 | Data model, repositories, Kapso inbound/outbound |
 | Sun Dec 6 | Pey client, charges and payments service, guardrails |
 | Mon Dec 7 | Gemini agent, deterministic command layer |
