@@ -1,0 +1,5 @@
+Tasks: Implement lib/charges/service.ts; enforce the SÍ guardrail; add the SELECT … FOR UPDATE transaction; test that no path reaches createPushCharge without a CONFIRMED draft.
+Files: lib/charges/service.ts, lib/charges/service.test.ts, repositories/interfaces/IChargeDraftRepository.ts (findByIdForUpdate), repositories/interfaces/IChargesTransaction.ts, repositories/drizzle/DrizzleChargeDraftRepository.ts, repositories/drizzle/drizzleChargesTransaction.ts.
+Why: money moves only after an explicit owner approval, exactly once.
+Deviation: the spec regex /^(s[ií]|sí+|dale|va|confirmo)\b/i never matches 'sí' because JS \b treats í as a non-word character; the implementation uses a Unicode-aware lookahead instead and keeps the same intent.
+Verification: 44 charges tests pass; removing FOR UPDATE makes the concurrent-execution test fail (two pushes). Full suite 177/177.
