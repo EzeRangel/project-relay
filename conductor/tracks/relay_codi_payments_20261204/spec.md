@@ -250,6 +250,8 @@ Observed webhook, `codi.pn.payment_received`:
 - Mexico mobile numbers gain a `1` after the country code: sending to `526674794283` resolves to `wa_id: 5216674794283`. Inbound `from` may carry that `1`, so senders are matched by the **last ten digits**, never by the full string.
 - The existing webhook (`a720bf48-f8a7-40bf-a68d-1d368720a17b`) is **inactive**, subscribes to `whatsapp.message.received`, and still points to the Tailscale URL. Its `secret_key` is a 64-character hex string, already stored locally.
 - Webhooks can be listed and updated through the Platform API (`/platform/v1/whatsapp/phone_numbers/{id}/webhooks`), so repointing does not require the dashboard.
+- The local end-to-end path was exercised on December 4: a payload signed with the real `secret_key` was posted to `POST /api/whatsapp/webhook`, the inbound message was persisted, and Kapso accepted the reply (`wamid` returned and stored).
+- The webhook URL now points to `https://project-relay-omega.vercel.app/api/whatsapp/webhook` but stays **inactive** until the deployment carries the same secret, so no delivery is lost to a 404.
 
 ### Gemini (LLM)
 

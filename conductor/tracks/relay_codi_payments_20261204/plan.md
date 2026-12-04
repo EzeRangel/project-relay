@@ -40,7 +40,7 @@ Reference: [spec.md](./spec.md)
 - [~] Task: Activate the Kapso sandbox session with `DEMO_OWNER_PHONE` and verify a text round-trip
   - Outbound confirmed on Dec 4 (HTTP 200, `wamid` returned). Inbound waits for the webhook to be repointed.
 - [~] Task: Repoint the Kapso webhook to the Vercel URL and store `KAPSO_WEBHOOK_SECRET`
-  - Secret stored in `.env.local`. Repointing waits for the Vercel deployment to carry the same secret.
+  - Secret stored in `.env.local`. URL repointed through the Platform API; delivery stays paused until the deployment carries the secret.
 - [ ] Task: Conductor - User Manual Verification 'Phase 2: Kapso Messaging' (Protocol in workflow.md)
 
 ## Phase 3: Pey Client and Charges Service
