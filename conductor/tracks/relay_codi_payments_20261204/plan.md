@@ -37,10 +37,10 @@ Reference: [spec.md](./spec.md)
 - [x] Task: Implement `POST /api/whatsapp/webhook` with signature verification, `DEMO_OWNER_PHONE` allowlist, and message-ID deduplication
 - [x] Task: Persist the owner conversation and messages using the existing `conversations`/`messages` tables
 - [x] Task: Add structured logging for inbound/outbound messages (no phone numbers in plain logs)
-- [~] Task: Activate the Kapso sandbox session with `DEMO_OWNER_PHONE` and verify a text round-trip
-  - Outbound confirmed on Dec 4 (HTTP 200, `wamid` returned). Inbound waits for the webhook to be repointed.
-- [~] Task: Repoint the Kapso webhook to the Vercel URL and store `KAPSO_WEBHOOK_SECRET`
-  - Secret stored in `.env.local`. URL repointed through the Platform API; delivery stays paused until the deployment carries the secret.
+- [x] Task: Activate the Kapso sandbox session with `DEMO_OWNER_PHONE` and verify a text round-trip [96d6e11]
+  - Outbound confirmed on Dec 4 (HTTP 200, `wamid` returned). Inbound confirmed on Dec 4: the owner's "Hola" arrived through the Vercel webhook, was persisted, and the reply carries a `wamid`.
+- [x] Task: Repoint the Kapso webhook to the Vercel URL and store `KAPSO_WEBHOOK_SECRET` [96d6e11]
+  - Secret stored in `.env.local` and in Vercel (a signed probe returns 200). The webhook is active and points to `https://project-relay-omega.vercel.app/api/whatsapp/webhook`.
 - [ ] Task: Conductor - User Manual Verification 'Phase 2: Kapso Messaging' (Protocol in workflow.md)
 
 ## Phase 3: Pey Client and Charges Service
