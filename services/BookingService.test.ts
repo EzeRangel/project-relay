@@ -36,6 +36,7 @@ describe('BookingService Unit Tests', () => {
 
   const mockBusinessRepo: IBusinessRepository = {
     findById: vi.fn(),
+    findFirstActive: vi.fn(),
   };
 
   const bookingService = new BookingService(

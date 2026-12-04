@@ -1,0 +1,30 @@
+/**
+ * Phone helpers.
+ *
+ * WhatsApp identifies a person by their full international number without a
+ * plus sign (`526674794283`), while the business stores client phones as ten
+ * digits. Comparing the last ten digits lets both forms refer to the same
+ * person without guessing a country code.
+ */
+
+/** Keeps digits only: `+52 667 479 4283` becomes `526674794283`. */
+export function digitsOnly(value: string): string {
+  return value.replace(/\D/g, '');
+}
+
+/** The ten-digit national number, dropping any country code. */
+export function lastTenDigits(value: string): string {
+  const digits = digitsOnly(value);
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+/** True when both values describe the same ten-digit number. */
+export function samePhone(a: string, b: string): boolean {
+  const left = lastTenDigits(a);
+  return left.length === 10 && left === lastTenDigits(b);
+}
+
+/** The format Kapso expects in the `to` field. */
+export function toWhatsAppRecipient(value: string): string {
+  return digitsOnly(value);
+}

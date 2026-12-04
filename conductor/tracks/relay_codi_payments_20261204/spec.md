@@ -238,11 +238,18 @@ Observed webhook, `codi.pn.payment_received`:
 
 ### Kapso (WhatsApp)
 
-- Project `Relay-Test`, sandbox number `+56920403095`.
+- Project `Relay-Test`, sandbox number `+56920403095`, phone number id `597907523413541`.
 - Sandbox limitations: **no templates**, **one recipient** (the phone activated in the sandbox session), text and interactive messages.
 - The owner must activate a sandbox session (6-character code) before any outbound message. Sessions expire; reactivate immediately before recording.
 - Webhook event: `whatsapp.message.received`; signatures use the webhook `secret_key`.
-- An inactive webhook already exists pointing to a Tailscale URL; it will be repointed to the Vercel deployment.
+
+**Verified on December 4, 2026:**
+
+- Outbound send works: `POST https://api.kapso.ai/meta/whatsapp/v24.0/597907523413541/messages` with `X-API-Key`, HTTP 200, body `{ messages: [{ id: "wamid..." }] }`.
+- The sandbox session was active, so no code was needed at send time.
+- Mexico mobile numbers gain a `1` after the country code: sending to `526674794283` resolves to `wa_id: 5216674794283`. Inbound `from` may carry that `1`, so senders are matched by the **last ten digits**, never by the full string.
+- The existing webhook (`a720bf48-f8a7-40bf-a68d-1d368720a17b`) is **inactive**, subscribes to `whatsapp.message.received`, and still points to the Tailscale URL. Its `secret_key` is a 64-character hex string, already stored locally.
+- Webhooks can be listed and updated through the Platform API (`/platform/v1/whatsapp/phone_numbers/{id}/webhooks`), so repointing does not require the dashboard.
 
 ### Gemini (LLM)
 
