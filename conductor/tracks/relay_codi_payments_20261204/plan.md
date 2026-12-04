@@ -15,28 +15,32 @@ Reference: [spec.md](./spec.md)
 
 ## Phase 1: Data Model and Repositories
 
-- [ ] Task: Write failing integration tests for `DrizzleCommitmentRepository`
-- [ ] Task: Add `commitments`, `charge_drafts`, `charges`, `payments`, and `webhook_events` tables to `db/schema.ts`
-- [ ] Task: Generate and apply migration `0009_*`
-- [ ] Task: Define `ICommitmentRepository`, `IChargeDraftRepository`, `IChargeRepository`, `IPaymentRepository`, and `IWebhookEventRepository`
-- [ ] Task: Implement `DrizzleCommitmentRepository` and pass its tests
-- [ ] Task: Write failing integration tests for the charge draft, charge, and payment repositories
-- [ ] Task: Implement `DrizzleChargeDraftRepository` and `DrizzleChargeRepository`
-- [ ] Task: Implement `DrizzlePaymentRepository` with idempotent `createIfAbsent(transactionId, ...)`
-- [ ] Task: Implement `DrizzleWebhookEventRepository` with idempotent `createIfAbsent(webhookId, ...)`
-- [ ] Task: Add a Postgres sequence for `numRef` (7 digits) and a helper to read it
-- [ ] Task: Verify repository tests pass against ephemeral Neon branches
+- [x] Task: Write failing integration tests for `DrizzleCommitmentRepository` [b408ac3]
+- [x] Task: Add `commitments`, `charge_drafts`, `charges`, `payments`, and `webhook_events` tables to `db/schema.ts` [b408ac3]
+- [x] Task: Generate and apply migration `0009_*` [b408ac3]
+- [x] Task: Define `ICommitmentRepository`, `IChargeDraftRepository`, `IChargeRepository`, `IPaymentRepository`, and `IWebhookEventRepository` [b408ac3]
+- [x] Task: Implement `DrizzleCommitmentRepository` and pass its tests [b408ac3]
+- [x] Task: Write failing integration tests for the charge draft, charge, and payment repositories [b408ac3]
+- [x] Task: Implement `DrizzleChargeDraftRepository` and `DrizzleChargeRepository` [b408ac3]
+- [x] Task: Implement `DrizzlePaymentRepository` with idempotent `createIfAbsent(transactionId, ...)` [b408ac3]
+- [x] Task: Implement `DrizzleWebhookEventRepository` with idempotent `createIfAbsent(webhookId, ...)` [b408ac3]
+- [x] Task: Verify repository tests pass against ephemeral Neon branches [b408ac3]
 - [ ] Task: Conductor - User Manual Verification 'Phase 1: Data Model and Repositories' (Protocol in workflow.md)
+
+> `numRef` is sent as `0` (Pey's default). Charges are reconciled by
+> `transactionId`, so a sequence would add state with no consumer.
 
 ## Phase 2: Kapso Messaging (Owner Only)
 
-- [ ] Task: Write failing unit tests for the Kapso client and inbound payload parser
-- [ ] Task: Implement `lib/kapso/client.ts` with `sendText()` and `parseInboundMessage()` using the Kapso HTTP API
-- [ ] Task: Implement `POST /api/whatsapp/webhook` with signature verification, `DEMO_OWNER_PHONE` allowlist, and message-ID deduplication
-- [ ] Task: Persist the owner conversation and messages using the existing `conversations`/`messages` tables
-- [ ] Task: Add structured logging for inbound/outbound messages (no phone numbers in plain logs)
-- [ ] Task: Activate the Kapso sandbox session with `DEMO_OWNER_PHONE` and verify a text round-trip
-- [ ] Task: Repoint the Kapso webhook to the Vercel URL and store `KAPSO_WEBHOOK_SECRET`
+- [x] Task: Write failing unit tests for the Kapso client and inbound payload parser
+- [x] Task: Implement `lib/kapso/client.ts` with `sendText()` and `lib/kapso/webhook.ts` with `parseKapsoWebhook()`
+- [x] Task: Implement `POST /api/whatsapp/webhook` with signature verification, `DEMO_OWNER_PHONE` allowlist, and message-ID deduplication
+- [x] Task: Persist the owner conversation and messages using the existing `conversations`/`messages` tables
+- [x] Task: Add structured logging for inbound/outbound messages (no phone numbers in plain logs)
+- [~] Task: Activate the Kapso sandbox session with `DEMO_OWNER_PHONE` and verify a text round-trip
+  - Outbound confirmed on Dec 4 (HTTP 200, `wamid` returned). Inbound waits for the webhook to be repointed.
+- [~] Task: Repoint the Kapso webhook to the Vercel URL and store `KAPSO_WEBHOOK_SECRET`
+  - Secret stored in `.env.local`. URL repointed through the Platform API; delivery stays paused until the deployment carries the secret.
 - [ ] Task: Conductor - User Manual Verification 'Phase 2: Kapso Messaging' (Protocol in workflow.md)
 
 ## Phase 3: Pey Client and Charges Service

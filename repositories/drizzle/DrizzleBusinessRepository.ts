@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { businesses } from '../../db/schema';
 import { IBusinessRepository, Business } from '../interfaces/IBusinessRepository';
 
@@ -14,6 +14,17 @@ export class DrizzleBusinessRepository implements IBusinessRepository {
       .select()
       .from(businesses)
       .where(eq(businesses.id, id))
+      .limit(1);
+
+    return result[0] || null;
+  }
+
+  async findFirstActive(): Promise<Business | null> {
+    const result = await this.db
+      .select()
+      .from(businesses)
+      .where(eq(businesses.isActive, true))
+      .orderBy(asc(businesses.id))
       .limit(1);
 
     return result[0] || null;
