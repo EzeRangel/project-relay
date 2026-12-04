@@ -1,0 +1,15 @@
+Phase 0 verification report
+
+Automated:
+- npm run build: PASS (Next.js 16.2.9; 5 static pages; /api/webhook dynamic)
+- npm run test:run: PASS (9 files, 37 tests)
+
+Deployment:
+- Production: https://project-relay-omega.vercel.app (HTTP 200)
+- POST /api/webhook without businessId: 400 {"error":"Missing or invalid businessId"}
+
+Manual:
+- User confirmed Phase 0 on 2026-12-04.
+
+Deviation:
+- Pey webhook creation moved to Phase 5 because the /api/pey/webhook route does not exist yet.
