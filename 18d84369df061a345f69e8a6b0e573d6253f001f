@@ -1,0 +1,11 @@
+Phase 2: Kapso Messaging (Owner Only) — verification report
+
+Automated: CI=true npm run test:run -> 22 files, 103 tests passed. tsc --noEmit clean.
+Lint: pre-existing no-explicit-any errors (db: any in every Drizzle repository, legacy services); none introduced by Phase 2 logic.
+
+Manual verification (Dec 4, 2026):
+1. Signed no-op probe to https://project-relay-omega.vercel.app/api/whatsapp/webhook -> 200 {ignored: not_a_message_event}; the production secret matches KAPSO_WEBHOOK_SECRET. Unsigned request -> 401.
+2. Kapso Platform API: webhook a720bf48... is active, subscribes to whatsapp.message.received, URL points to Vercel.
+3. Real round-trip: owner sent 'Hola' from WhatsApp; messages 55 (customer, wamid) and 56 (bot echo, wamid) persisted.
+
+User confirmation: user asked to close Phase 2 ('Cierra la fase 2').
