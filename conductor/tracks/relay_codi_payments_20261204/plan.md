@@ -62,14 +62,16 @@ Reference: [spec.md](./spec.md)
 
 ## Phase 4: Gemini Agent and Tools
 
-- [ ] Task: Write failing unit tests for the agent with a fake LLM client
-- [ ] Task: Implement `lib/agent/llm.ts` (Gemini function-calling client behind an interface)
-- [ ] Task: Implement `lib/agent/tools.ts` with `declare_commitment`, `draft_charge`, `execute_charge`, `charge_fallback`, `cancel_commitment`, `weekly_summary`, and `payment_status`
-- [ ] Task: Implement the Spanish (Mexican) system prompt and the tool-calling loop
-- [ ] Task: Implement the deterministic command layer for the five demo commands, ahead of the model
-- [ ] Task: Ensure the LLM never receives the ability to set amounts or phone numbers at execution time
-- [ ] Task: Add prompt-injection tests (non-owner sender, malicious owner text)
-- [ ] Task: Log Gemini token usage to stay within the ~100 MXN budget
+- [x] Task: Write failing unit tests for the agent with a fake LLM client [b7aee3d]
+- [x] Task: Implement `lib/agent/llm.ts` (Gemini function-calling client behind an interface) [d903271]
+- [x] Task: Implement `lib/agent/tools.ts` with `declare_commitment`, `draft_charge`, `execute_charge`, `charge_fallback`, `cancel_commitment`, `weekly_summary`, and `payment_status` [d903271]
+  - `charge_fallback` creates a Pey payment link; a QR cannot be forwarded as WhatsApp text and comes with the demo in Phase 6.
+- [x] Task: Implement the Spanish (Mexican) system prompt and the tool-calling loop [d903271]
+  - One model round: the tool's reply is sent verbatim, and the model's own text is used only when it asks for missing data.
+- [x] Task: Implement the deterministic command layer for the five demo commands, ahead of the model [d903271]
+- [x] Task: Ensure the LLM never receives the ability to set amounts or phone numbers at execution time [d903271]
+- [x] Task: Add prompt-injection tests (non-owner sender, malicious owner text) [b7aee3d]
+- [x] Task: Log Gemini token usage to stay within the ~100 MXN budget [d903271]
 - [ ] Task: Conductor - User Manual Verification 'Phase 4: Gemini Agent and Tools' (Protocol in workflow.md)
 
 ## Phase 5: Pey Webhook, Polling, and Notifications
