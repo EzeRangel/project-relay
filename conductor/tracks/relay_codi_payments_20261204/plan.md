@@ -46,9 +46,10 @@ Reference: [spec.md](./spec.md)
 ## Phase 3: Pey Client and Charges Service
 
 - [x] Task: Verify the Pey push path with a real $0.01 charge to the owner's phone (manual, 2026-12-04; rejected, so the `PAID` path is still unverified)
-- [ ] Task: Install `zod` and write failing tests for the Pey client with a mocked `fetch`
-- [ ] Task: Implement `lib/pey/client.ts` with `createPushCharge`, `createQr`, `createPaymentLink`, and `getTransaction`
-- [ ] Task: Add Bearer auth, 429/503 backoff, `requestId` logging, and the `REHEARSAL` fake
+- [x] Task: Install `zod` and write failing tests for the Pey client with a mocked `fetch` [6d526e0]
+- [x] Task: Implement `lib/pey/client.ts` with `createPushCharge`, `createQr`, `createPaymentLink`, and `getTransaction` [acc73ef]
+- [x] Task: Add Bearer auth, 429/503 backoff, `requestId` logging, and the `REHEARSAL` fake [acc73ef]
+  - POSTs retry only on an explicit 429/503, never after a network error: the push may already be on the payer's phone.
 - [ ] Task: Write failing unit tests for `draftCharge`, `confirmDraft`, and `executeCharge`
 - [ ] Task: Implement `lib/charges/service.ts` with deterministic amount calculation, the two-amount rule (`amount_cents` vs `charged_amount_cents`), and status transitions
 - [ ] Task: Enforce the `SÍ` guardrail: `confirmDraft` only accepts an owner message matching the regex after the draft exists
