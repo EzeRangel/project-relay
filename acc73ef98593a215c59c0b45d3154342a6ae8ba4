@@ -1,0 +1,4 @@
+Tasks: Implement lib/pey/client.ts (createPushCharge, createQr, createPaymentLink, getTransaction); add Bearer auth, 429/503 backoff, requestId logging and the REHEARSAL fake.
+Files: lib/pey/client.ts, lib/pey/fake.ts, lib/pey/fake.test.ts, lib/pey/index.ts.
+Why: one PeyClient interface lets the charges service run against real Pey or an in-memory fake. Deviation from the plan wording: POST requests are not retried after a network error or timeout (only after an explicit 429/503), because the push may already have reached the payer.
+Tests: lib/pey -> 37 passed.
