@@ -1,4 +1,4 @@
-# Implementation Plan: Relay × CoDi — Deposits and Payments over WhatsApp
+# Implementation Plan: Relay — Commitments and CoDi Deposits over WhatsApp
 
 Reference: [spec.md](./spec.md)
 
@@ -16,15 +16,16 @@ Reference: [spec.md](./spec.md)
 ## Phase 1: Data Model and Repositories
 
 - [ ] Task: Write failing integration tests for `DrizzleCommitmentRepository`
-- [ ] Task: Add `commitments`, `charge_drafts`, `charges`, and `webhook_events` tables to `db/schema.ts`
+- [ ] Task: Add `commitments`, `charge_drafts`, `charges`, `payments`, and `webhook_events` tables to `db/schema.ts`
 - [ ] Task: Generate and apply migration `0009_*`
-- [ ] Task: Define `ICommitmentRepository`, `IChargeDraftRepository`, `IChargeRepository`, and `IWebhookEventRepository`
+- [ ] Task: Define `ICommitmentRepository`, `IChargeDraftRepository`, `IChargeRepository`, `IPaymentRepository`, and `IWebhookEventRepository`
 - [ ] Task: Implement `DrizzleCommitmentRepository` and pass its tests
-- [ ] Task: Write failing integration tests for the charge draft and charge repositories
+- [ ] Task: Write failing integration tests for the charge draft, charge, and payment repositories
 - [ ] Task: Implement `DrizzleChargeDraftRepository` and `DrizzleChargeRepository`
+- [ ] Task: Implement `DrizzlePaymentRepository` with idempotent `createIfAbsent(transactionId, ...)`
 - [ ] Task: Implement `DrizzleWebhookEventRepository` with idempotent `createIfAbsent(webhookId, ...)`
 - [ ] Task: Add a Postgres sequence for `numRef` (7 digits) and a helper to read it
-- [ ] Task: Verify repository tests pass against ephemeral Neon branches (requires `NEON_API_KEY`)
+- [ ] Task: Verify repository tests pass against ephemeral Neon branches
 - [ ] Task: Conductor - User Manual Verification 'Phase 1: Data Model and Repositories' (Protocol in workflow.md)
 
 ## Phase 2: Kapso Messaging (Owner Only)
@@ -40,11 +41,12 @@ Reference: [spec.md](./spec.md)
 
 ## Phase 3: Pey Client and Charges Service
 
+- [x] Task: Verify the Pey push path with a real $0.01 charge to the owner's phone (manual, 2026-12-04; rejected, so the `PAID` path is still unverified)
 - [ ] Task: Install `zod` and write failing tests for the Pey client with a mocked `fetch`
 - [ ] Task: Implement `lib/pey/client.ts` with `createPushCharge`, `createQr`, `createPaymentLink`, and `getTransaction`
 - [ ] Task: Add Bearer auth, 429/503 backoff, `requestId` logging, and the `REHEARSAL` fake
 - [ ] Task: Write failing unit tests for `draftCharge`, `confirmDraft`, and `executeCharge`
-- [ ] Task: Implement `lib/charges/service.ts` with deterministic amount calculation and status transitions
+- [ ] Task: Implement `lib/charges/service.ts` with deterministic amount calculation, the two-amount rule (`amount_cents` vs `charged_amount_cents`), and status transitions
 - [ ] Task: Enforce the `SÍ` guardrail: `confirmDraft` only accepts an owner message matching the regex after the draft exists
 - [ ] Task: Add the `SELECT … FOR UPDATE` transaction in `executeCharge` to prevent double charges
 - [ ] Task: Add a test proving no path reaches `createPushCharge` without a `CONFIRMED` draft
@@ -56,6 +58,7 @@ Reference: [spec.md](./spec.md)
 - [ ] Task: Implement `lib/agent/llm.ts` (Gemini function-calling client behind an interface)
 - [ ] Task: Implement `lib/agent/tools.ts` with `declare_commitment`, `draft_charge`, `execute_charge`, `charge_fallback`, `cancel_commitment`, `weekly_summary`, and `payment_status`
 - [ ] Task: Implement the Spanish (Mexican) system prompt and the tool-calling loop
+- [ ] Task: Implement the deterministic command layer for the five demo commands, ahead of the model
 - [ ] Task: Ensure the LLM never receives the ability to set amounts or phone numbers at execution time
 - [ ] Task: Add prompt-injection tests (non-owner sender, malicious owner text)
 - [ ] Task: Log Gemini token usage to stay within the ~100 MXN budget
@@ -63,32 +66,43 @@ Reference: [spec.md](./spec.md)
 
 ## Phase 5: Pey Webhook, Polling, and Notifications
 
-- [ ] Task: Write failing tests for signature verification and webhook deduplication
-- [ ] Task: Implement `POST /api/pey/webhook` reading the raw body before parsing
-- [ ] Task: Create the Pey webhook in `portal.pey.mx/developers` with `https://project-relay-omega.vercel.app/api/pey/webhook` and store `PEY_WEBHOOK_SECRET`
-- [ ] Task: On `codi.pn.payment_received`, mark the charge `PAID`, advance the commitment, and notify the owner via Kapso
+- [ ] Task: Write failing tests for signature verification and payment deduplication
+- [ ] Task: Implement `POST /api/pey/webhook` reading the raw body before parsing, persisting allowlisted fields only
+- [ ] Task: Create the Pey webhook in `portal.pey.mx/developers` pointing at the Vercel URL and store `PEY_WEBHOOK_SECRET`
+- [ ] Task: Capture one real approved $0.01 payment; save the payload and headers as a test fixture
+- [ ] Task: On `codi.pn.payment_received`, record the `Payment`, mark the charge `PAID`, advance the commitment, and notify the owner via Kapso
 - [ ] Task: Implement `refreshPendingPayments()` using `GET /transaction/{id}` and expiry handling
-- [ ] Task: Call `refreshPendingPayments()` from `/api/demo/state` and `payment_status`
+- [ ] Task: Call `refreshPendingPayments()` from `/api/demo/state` with a 10-second cache and only when a charge is `PENDING`
 - [ ] Task: Add tests for duplicate webhook delivery and out-of-order events
 - [ ] Task: Conductor - User Manual Verification 'Phase 5: Pey Webhook and Polling' (Protocol in workflow.md)
 
-## Phase 6: Reminders, Panel, and Demo Controls
+## Phase 6: Public Demo, Jury Mode, and Hardening
 
-- [ ] Task: Write failing tests for reminder scheduling and deduplication
-- [ ] Task: Implement QStash scheduling and `POST /api/jobs/reminder` with signing-key verification
-- [ ] Task: On sandbox, record the reminder for the panel instead of sending it to the client
-- [ ] Task: Implement `GET /api/demo/state`, `POST /api/demo/reset`, and `POST /api/demo/fire-reminder`
-- [ ] Task: Build the `/demo` page with the three columns, payment bars, and 2-second polling
-- [ ] Task: Add the 6-minute expiration countdown and the paid animation
-- [ ] Task: Conductor - User Manual Verification 'Phase 6: Reminders and Demo Panel' (Protocol in workflow.md)
+- [ ] Task: Write failing tests for demo QR reuse, multiple payments against one charge, and the reset token
+- [ ] Task: Implement `GET /api/demo/qr` returning a fixed $0.01 QR with `expiration: 0`, created once and reused
+- [ ] Task: Implement `POST /api/demo/command` running the three canonical owner commands, rate limited
+- [ ] Task: Implement `GET /api/demo/state` returning commitments, the conversation, the charge timeline, and the payment feed
+- [ ] Task: Implement `POST /api/demo/reset` behind `DEMO_RESET_TOKEN`
+- [ ] Task: Build the `/demo` page with the three zones, the jury console, and 2-second polling
+- [ ] Task: Add the live payment feed with timestamps and the paid animation
+- [ ] Task: Add the honest note explaining why the WhatsApp sandbox reaches a single phone
+- [ ] Task: Conductor - User Manual Verification 'Phase 6: Public Demo and Jury Mode' (Protocol in workflow.md)
 
-## Phase 7: Legacy Cleanup, E2E, and Delivery
+## Phase 7: Legacy Route Removal and End-to-End
 
-- [ ] Task: Remove `services/conversation/*`, the old `/api/webhook` route, and their tests now that the new flow works
-- [ ] Task: Remove unused appointment-booking code, keeping only repositories still used by the new flow
+- [ ] Task: Remove the old `/api/webhook` route and its test
 - [ ] Task: Run the full test suite and `npm run build`; fix any regressions
 - [ ] Task: Execute an end-to-end rehearsal with `REHEARSAL=1`
-- [ ] Task: Execute one real end-to-end flow with a $0.01 MXN CoDi charge
-- [ ] Task: Configure all Vercel environment variables and repoint both webhooks
-- [ ] Task: Write the demo script and record a backup video
-- [ ] Task: Conductor - User Manual Verification 'Phase 7: Delivery' (Protocol in workflow.md)
+- [ ] Task: Execute one real end-to-end flow: push, approval, webhook, owner notification
+- [ ] Task: Configure all Vercel environment variables on a persistent database and repoint both webhooks
+- [ ] Task: Conductor - User Manual Verification 'Phase 7: End-to-End' (Protocol in workflow.md)
+
+## Phase 8: Delivery
+
+- [ ] Task: Postulate the project in `pey.build` (name, description, members) — **hard deadline December 10 at 23:59**
+- [ ] Task: Write the testing instructions (≤ 1000 words, Spanish)
+- [ ] Task: Write the declaration of prior work (Relay v0.1 vs. hackathon build)
+- [ ] Task: Write the 3-minute video script and record it, showing a real CoDi charge and the project reacting
+- [ ] Task: Submit a first complete delivery on December 10 and edit it until December 12
+- [ ] Task: Confirm the public demo is reachable without an invitation and stays up until January 31, 2027
+- [ ] Task: Conductor - User Manual Verification 'Phase 8: Delivery' (Protocol in workflow.md)
