@@ -39,7 +39,7 @@ describe('isConfirmation', () => {
 });
 
 describe('ChargesService', () => {
-  let dbClient: any;
+  let dbClient: ReturnType<typeof drizzle>;
   let commitments: DrizzleCommitmentRepository;
   let drafts: DrizzleChargeDraftRepository;
   let charges: DrizzleChargeRepository;
