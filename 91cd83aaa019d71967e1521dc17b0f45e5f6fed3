@@ -1,0 +1,3 @@
+Task: Write failing unit tests for draftCharge, confirmDraft and executeCharge.
+Files: lib/charges/service.test.ts.
+Why: the row lock only means something against real Postgres, so these run on an ephemeral Neon branch with FakePeyClient standing in for Pey.
