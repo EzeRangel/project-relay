@@ -139,7 +139,7 @@ Money is stored as **integer cents** in Postgres and converted to MXN decimals o
 | `total_amount_cents` | integer | |
 | `deposit_amount_cents` | integer | 0 = no deposit |
 | `paid_amount_cents` | integer | Cache derived from payments |
-| `status` | text enum | `DRAFT`, `AWAITING_DEPOSIT`, `CONFIRMED`, `COMPLETED`, `SETTLED`, `CANCELLED` |
+| `status` | text enum | `draft`, `awaiting_deposit`, `confirmed`, `completed`, `settled`, `cancelled` |
 | `created_at`, `updated_at` | timestamps | |
 
 ### `charge_drafts`
@@ -148,10 +148,10 @@ Money is stored as **integer cents** in Postgres and converted to MXN decimals o
 | --- | --- | --- |
 | `id` | serial PK | |
 | `commitment_id` | integer FK | |
-| `kind` | text enum | `DEPOSIT`, `BALANCE` |
+| `kind` | text enum | `deposit`, `balance` |
 | `amount_cents` | integer | Computed in code |
 | `concept` | text | ≤ 40 characters |
-| `status` | text enum | `PENDING_OWNER`, `CONFIRMED`, `REJECTED`, `EXECUTED` |
+| `status` | text enum | `pending_owner`, `confirmed`, `rejected`, `executed` |
 | `confirmed_by_message_id` | text | WhatsApp message that said `SÍ` |
 | `created_at`, `updated_at` | timestamps | |
 
@@ -164,12 +164,13 @@ A charge is a payment *request*. It is not a payment.
 | `id` | serial PK | |
 | `draft_id` | integer FK | Nullable: demo charges have no draft |
 | `commitment_id` | integer FK | **Nullable**: demo charges have no commitment |
-| `method` | text enum | `CODI_PN`, `CODI_QR`, `LINK` |
+| `method` | text enum | `codi_pn`, `codi_qr`, `link` |
 | `amount_cents` | integer | What the client owes |
 | `charged_amount_cents` | integer | What was sent to Pey (1 cent in demo mode) |
 | `concept` | text | ≤ 40 characters |
 | `pey_charge_id` | text | `codiId` for push, `id` for QR and link |
-| `status` | text enum | `PENDING`, `PAID`, `EXPIRED`, `FAILED` |
+| `pey_transaction_id` | text | Correlates push webhooks; null until known |
+| `status` | text enum | `pending`, `paid`, `expired`, `failed` |
 | `expires_at` | timestamp | 360 s for push; **null** for the demo QR |
 | `created_at`, `updated_at` | timestamps | |
 
@@ -184,8 +185,7 @@ One row per settled transfer. Several rows may point at the same charge.
 | `transaction_id` | text unique | Pey ULID; the idempotency key |
 | `amount_cents` | integer | What actually arrived |
 | `date_paid` | timestamp | From `datePaid` (unix seconds) |
-| `source` | text enum | `webhook`, `polling` |
-| `created_at` | timestamp | |
+| `source` | text enum | `webhook`, `polling` || `created_at` | timestamp | |
 
 ### `webhook_events`
 
@@ -199,14 +199,14 @@ One row per settled transfer. Several rows may point at the same charge.
 
 ### Status transitions
 
-- `DRAFT → AWAITING_DEPOSIT` when the deposit charge is executed.
-- `AWAITING_DEPOSIT → CONFIRMED` when a payment covers the deposit.
-- `CONFIRMED → COMPLETED` when the balance charge is executed.
-- `COMPLETED → SETTLED` when a payment covers the balance.
-- `deposit_amount_cents = 0` → `CONFIRMED` immediately on declaration.
-- Any state → `CANCELLED` by owner command.
+- `draft → awaiting_deposit` when the deposit charge is executed.
+- `awaiting_deposit → confirmed` when a payment covers the deposit.
+- `confirmed → completed` when the balance charge is executed.
+- `completed → settled` when a payment covers the balance.
+- `deposit_amount_cents = 0` → `confirmed` immediately on declaration.
+- Any state → `cancelled` by owner command.
 
-A charge moves to `PAID` when its first payment arrives, and to `EXPIRED` when `expires_at` passes with no payment.
+A one-shot charge (push or link) moves to `paid` when its first payment arrives, and to `expired` when `expires_at` passes with no payment. A reusable QR stays `pending` because it remains payable; its payments are the record.
 
 ## 7. Integrations
 

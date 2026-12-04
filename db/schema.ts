@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, boolean, integer, time, unique, jsonb } from 'drizzle-orm/pg-core';
+import { pgTable, serial, text, timestamp, boolean, integer, time, unique, jsonb, index } from 'drizzle-orm/pg-core';
 
 export const businesses = pgTable('businesses', {
   id: serial('id').primaryKey(),
@@ -142,3 +142,90 @@ export const jobs = pgTable('jobs', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
+
+export const commitments = pgTable('commitments', {
+  id: serial('id').primaryKey(),
+  businessId: integer('business_id')
+    .references(() => businesses.id, { onDelete: 'cascade' })
+    .notNull(),
+  clientName: text('client_name').notNull(),
+  clientPhone: text('client_phone').notNull(), // 10 dígitos
+  service: text('service').notNull(),
+  scheduledAt: timestamp('scheduled_at').notNull(), // Zona horaria del negocio
+  totalAmountCents: integer('total_amount_cents').notNull(),
+  depositAmountCents: integer('deposit_amount_cents').default(0).notNull(),
+  paidAmountCents: integer('paid_amount_cents').default(0).notNull(), // Caché derivado de payments
+  status: text('status', {
+    enum: ['draft', 'awaiting_deposit', 'confirmed', 'completed', 'settled', 'cancelled'],
+  })
+    .default('draft')
+    .notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const chargeDrafts = pgTable('charge_drafts', {
+  id: serial('id').primaryKey(),
+  commitmentId: integer('commitment_id')
+    .references(() => commitments.id, { onDelete: 'cascade' })
+    .notNull(),
+  kind: text('kind', { enum: ['deposit', 'balance'] }).notNull(),
+  amountCents: integer('amount_cents').notNull(), // Calculado en código, nunca por el modelo
+  concept: text('concept').notNull(),
+  status: text('status', { enum: ['pending_owner', 'confirmed', 'rejected', 'executed'] })
+    .default('pending_owner')
+    .notNull(),
+  confirmedByMessageId: text('confirmed_by_message_id'), // Mensaje del dueño que dijo SÍ
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+/**
+ * Un cobro es una *solicitud* de pago, no un pago.
+ * Puede recibir cero, uno o muchos `payments` (un QR se paga varias veces).
+ * Ver docs/adr/0002-cobro-no-es-pago.md
+ */
+export const charges = pgTable('charges', {
+  id: serial('id').primaryKey(),
+  draftId: integer('draft_id').references(() => chargeDrafts.id, { onDelete: 'set null' }),
+  commitmentId: integer('commitment_id').references(() => commitments.id, { onDelete: 'cascade' }),
+  method: text('method', { enum: ['codi_pn', 'codi_qr', 'link'] }).notNull(),
+  amountCents: integer('amount_cents').notNull(), // Lo que el cliente debe
+  chargedAmountCents: integer('charged_amount_cents').notNull(), // Lo que se envió a Pey
+  concept: text('concept').notNull(),
+  peyChargeId: text('pey_charge_id'), // codiId (push), id del QR o del link
+  peyTransactionId: text('pey_transaction_id'), // Para conciliar el webhook de push
+  status: text('status', { enum: ['pending', 'paid', 'expired', 'failed'] })
+    .default('pending')
+    .notNull(),
+  expiresAt: timestamp('expires_at'), // 360 s en push; null en el QR de demo
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => [
+  index('charges_status_idx').on(table.status),
+  index('charges_pey_transaction_id_idx').on(table.peyTransactionId),
+  index('charges_pey_charge_id_idx').on(table.peyChargeId),
+]);
+
+export const payments = pgTable('payments', {
+  id: serial('id').primaryKey(),
+  chargeId: integer('charge_id')
+    .references(() => charges.id, { onDelete: 'cascade' })
+    .notNull(),
+  transactionId: text('transaction_id').notNull().unique(), // ULID de Pey: clave de idempotencia
+  amountCents: integer('amount_cents').notNull(),
+  datePaid: timestamp('date_paid').notNull(),
+  source: text('source', { enum: ['webhook', 'polling'] }).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => [
+  index('payments_charge_id_idx').on(table.chargeId),
+]);
+
+export const webhookEvents = pgTable('webhook_events', {
+  webhookId: text('webhook_id').primaryKey(), // webhook-id de Pey / id de Kapso
+  source: text('source', { enum: ['pey', 'kapso'] }).notNull(),
+  type: text('type').notNull(),
+  payload: jsonb('payload').notNull(), // Solo campos permitidos: nunca metadata.clabe
+  receivedAt: timestamp('received_at').defaultNow().notNull(),
+});
+

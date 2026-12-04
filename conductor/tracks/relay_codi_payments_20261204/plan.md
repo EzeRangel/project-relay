@@ -24,9 +24,11 @@ Reference: [spec.md](./spec.md)
 - [ ] Task: Implement `DrizzleChargeDraftRepository` and `DrizzleChargeRepository`
 - [ ] Task: Implement `DrizzlePaymentRepository` with idempotent `createIfAbsent(transactionId, ...)`
 - [ ] Task: Implement `DrizzleWebhookEventRepository` with idempotent `createIfAbsent(webhookId, ...)`
-- [ ] Task: Add a Postgres sequence for `numRef` (7 digits) and a helper to read it
 - [ ] Task: Verify repository tests pass against ephemeral Neon branches
 - [ ] Task: Conductor - User Manual Verification 'Phase 1: Data Model and Repositories' (Protocol in workflow.md)
+
+> `numRef` is sent as `0` (Pey's default). Charges are reconciled by
+> `transactionId`, so a sequence would add state with no consumer.
 
 ## Phase 2: Kapso Messaging (Owner Only)
 
