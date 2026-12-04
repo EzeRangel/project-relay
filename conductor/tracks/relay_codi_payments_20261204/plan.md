@@ -43,9 +43,9 @@ Reference: [spec.md](./spec.md)
   - Secret stored in `.env.local` and in Vercel (a signed probe returns 200). The webhook is active and points to `https://project-relay-omega.vercel.app/api/whatsapp/webhook`.
 - [x] Task: Conductor - User Manual Verification 'Phase 2: Kapso Messaging' (Protocol in workflow.md) [18d8436]
 
-## Phase 3: Pey Client and Charges Service
+## Phase 3: Pey Client and Charges Service [checkpoint: a161c6d]
 
-- [x] Task: Verify the Pey push path with a real $0.01 charge to the owner's phone (manual, 2026-12-04; rejected, so the `PAID` path is still unverified)
+- [x] Task: Verify the Pey push path with a real $0.01 charge to the owner's phone (manual, 2026-12-04; the `PAID` path was confirmed in the Phase 3 verification)
 - [x] Task: Install `zod` and write failing tests for the Pey client with a mocked `fetch` [6d526e0]
 - [x] Task: Implement `lib/pey/client.ts` with `createPushCharge`, `createQr`, `createPaymentLink`, and `getTransaction` [acc73ef]
 - [x] Task: Add Bearer auth, 429/503 backoff, `requestId` logging, and the `REHEARSAL` fake [acc73ef]
@@ -57,7 +57,8 @@ Reference: [spec.md](./spec.md)
 - [x] Task: Add the `SELECT … FOR UPDATE` transaction in `executeCharge` to prevent double charges [29b4027]
   - Mutation-checked: without the lock, the concurrent test sends two pushes.
 - [x] Task: Add a test proving no path reaches `createPushCharge` without a `CONFIRMED` draft [91cd83a]
-- [ ] Task: Conductor - User Manual Verification 'Phase 3: Pey Client and Charges Service' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 3: Pey Client and Charges Service' (Protocol in workflow.md) [a161c6d]
+  - Real $0.01 push through `ChargesService`, approved by the owner; `GET /transaction/{id}` returned `PAID` 39 s later. `codiId` is not purely numeric, and Pey strips accents from the concept.
 
 ## Phase 4: Gemini Agent and Tools
 
