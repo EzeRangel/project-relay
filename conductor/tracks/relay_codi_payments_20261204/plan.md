@@ -8,8 +8,10 @@ Reference: [spec.md](./spec.md)
 - [x] Task: Run `npm run build` and the full test suite (37/37 passing) [78bfea9]
 - [x] Task: Create `.env.example` documenting every variable from the spec (no secret values) [bda5953]
 - [x] Task: Deploy the current skeleton to Vercel and confirm the production build passes [78bfea9] (https://project-relay-omega.vercel.app)
-- [ ] Task: Create the Pey webhook in `portal.pey.mx/developers` with the Vercel URL and store `PEY_WEBHOOK_SECRET`
 - [ ] Task: Conductor - User Manual Verification 'Phase 0: Build Green and Deployment Baseline' (Protocol in workflow.md)
+
+> Note: creating the Pey webhook was moved to Phase 5 because it needs the
+> `/api/pey/webhook` route to exist.
 
 ## Phase 1: Data Model and Repositories
 
@@ -63,6 +65,7 @@ Reference: [spec.md](./spec.md)
 
 - [ ] Task: Write failing tests for signature verification and webhook deduplication
 - [ ] Task: Implement `POST /api/pey/webhook` reading the raw body before parsing
+- [ ] Task: Create the Pey webhook in `portal.pey.mx/developers` with `https://project-relay-omega.vercel.app/api/pey/webhook` and store `PEY_WEBHOOK_SECRET`
 - [ ] Task: On `codi.pn.payment_received`, mark the charge `PAID`, advance the commitment, and notify the owner via Kapso
 - [ ] Task: Implement `refreshPendingPayments()` using `GET /transaction/{id}` and expiry handling
 - [ ] Task: Call `refreshPendingPayments()` from `/api/demo/state` and `payment_status`
