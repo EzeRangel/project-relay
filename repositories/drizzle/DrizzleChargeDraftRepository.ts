@@ -50,6 +50,16 @@ export class DrizzleChargeDraftRepository implements IChargeDraftRepository {
     return result[0] ?? null;
   }
 
+  async findLatestByCommitment(commitmentId: number): Promise<ChargeDraft | null> {
+    const result = await this.db
+      .select()
+      .from(chargeDrafts)
+      .where(eq(chargeDrafts.commitmentId, commitmentId))
+      .orderBy(desc(chargeDrafts.id))
+      .limit(1);
+    return result[0] ?? null;
+  }
+
   async updateStatus(
     id: number,
     status: ChargeDraftStatus,

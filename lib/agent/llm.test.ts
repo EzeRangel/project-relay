@@ -26,7 +26,7 @@ const request = {
       name: 'payment_status',
       description: 'Estado del último cobro de una clienta.',
       parameters: {
-        type: 'object',
+        type: 'object' as const,
         properties: { client_name: { type: 'string' } },
         required: ['client_name'],
       },

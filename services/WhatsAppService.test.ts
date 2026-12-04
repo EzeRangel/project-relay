@@ -154,10 +154,15 @@ describe('WhatsAppService Integration Tests', () => {
   it('tells the agent who is writing and what they said', async () => {
     await service.handleInbound(inbound({ text: 'Cóbrale el resto a Brenda' }));
 
+    const stored = await new DrizzleMessageRepository(dbClient).findByWhatsappMessageId('wamid.test.1');
+
     expect(agent.respond).toHaveBeenCalledWith({
       businessId,
       phone: OWNER_PHONE,
       text: 'Cóbrale el resto a Brenda',
+      messageId: 'wamid.test.1',
+      receivedAt: stored!.createdAt,
+      conversationId: stored!.conversationId,
     });
   });
 });
