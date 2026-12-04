@@ -1,0 +1,13 @@
+Phase 3: Pey Client and Charges Service — verification report
+
+Automated: CI=true npm run test:run -> 25 files, 177 tests passed. tsc --noEmit clean. Mutation check: removing FOR UPDATE makes the concurrent execution test send two pushes.
+
+Manual (Dec 4, 2026), run by the user:
+VERIFY_PHASE3=1 REHEARSAL=0 CI=true npx vitest run scripts/verify-phase3.test.ts
+- draft -> confirm (SÍ) -> execute; POST /codi/pn 200 in 2.1 s; amountCents 15000, chargedAmountCents 1.
+- transactionId 01M91JQXCEC12B3KEGQ4R0TW3H; push arrived with 'Anticipo Verificación'; the user approved it.
+- GET /transaction/{id} afterwards: status PAID, amount 0.01, paymentMethod CODI, payableType API_CODI_PN, paid 39 s after creation.
+
+Observations: codiId came back as '358413821e358413821e' (not 20 digits as documented); Pey strips accents from the concept ('Anticipo Verificacion'); success responses carry no request id; the transaction response omitted payableId.
+
+User confirmation: 'Correcto me llegó el cargo de 0.01 y pude confirmarlo.'
