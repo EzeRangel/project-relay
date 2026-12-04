@@ -30,7 +30,7 @@ Reference: [spec.md](./spec.md)
 > `numRef` is sent as `0` (Pey's default). Charges are reconciled by
 > `transactionId`, so a sequence would add state with no consumer.
 
-## Phase 2: Kapso Messaging (Owner Only)
+## Phase 2: Kapso Messaging (Owner Only) [checkpoint: 18d8436]
 
 - [x] Task: Write failing unit tests for the Kapso client and inbound payload parser
 - [x] Task: Implement `lib/kapso/client.ts` with `sendText()` and `lib/kapso/webhook.ts` with `parseKapsoWebhook()`
@@ -41,7 +41,7 @@ Reference: [spec.md](./spec.md)
   - Outbound confirmed on Dec 4 (HTTP 200, `wamid` returned). Inbound confirmed on Dec 4: the owner's "Hola" arrived through the Vercel webhook, was persisted, and the reply carries a `wamid`.
 - [x] Task: Repoint the Kapso webhook to the Vercel URL and store `KAPSO_WEBHOOK_SECRET` [96d6e11]
   - Secret stored in `.env.local` and in Vercel (a signed probe returns 200). The webhook is active and points to `https://project-relay-omega.vercel.app/api/whatsapp/webhook`.
-- [ ] Task: Conductor - User Manual Verification 'Phase 2: Kapso Messaging' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 2: Kapso Messaging' (Protocol in workflow.md) [18d8436]
 
 ## Phase 3: Pey Client and Charges Service
 
