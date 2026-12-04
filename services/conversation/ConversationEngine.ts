@@ -307,7 +307,7 @@ export class ConversationEngine {
         break;
     }
 
-    if (intent === 'INVALID' && nextState !== 'HUMAN') {
+    if (intent === 'INVALID') {
       reply.text = `Entrada no válida. ${reply.text}`;
     }
 
