@@ -2,13 +2,13 @@
 
 Reference: [spec.md](./spec.md)
 
-## Phase 0: Build Green and Deployment Baseline
+## Phase 0: Build Green and Deployment Baseline [checkpoint: a2202f7]
 
 - [x] Task: Fix the type error in `services/conversation/ConversationEngine.ts:310` (the `nextState !== 'HUMAN'` check is unreachable; remove it) [898af54]
 - [x] Task: Run `npm run build` and the full test suite (37/37 passing) [78bfea9]
 - [x] Task: Create `.env.example` documenting every variable from the spec (no secret values) [bda5953]
 - [x] Task: Deploy the current skeleton to Vercel and confirm the production build passes [78bfea9] (https://project-relay-omega.vercel.app)
-- [ ] Task: Conductor - User Manual Verification 'Phase 0: Build Green and Deployment Baseline' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 0: Build Green and Deployment Baseline' (Protocol in workflow.md) [a2202f7]
 
 > Note: creating the Pey webhook was moved to Phase 5 because it needs the
 > `/api/pey/webhook` route to exist.
