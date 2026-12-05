@@ -80,7 +80,7 @@ Reference: [spec.md](./spec.md)
 > The payload capture below was pulled forward to December 4 to de-risk the
 > unverified `PAID` path before any service depends on it.
 
-- [ ] Task: Write failing tests for signature verification and payment deduplication
+- [~] Task: Write failing tests for signature verification and payment deduplication
 - [ ] Task: Implement `POST /api/pey/webhook` reading the raw body before parsing, persisting allowlisted fields only
 - [ ] Task: Create the Pey webhook in `portal.pey.mx/developers` pointing at the Vercel URL and store `PEY_WEBHOOK_SECRET`
 - [~] Task: Capture one real approved $0.01 payment; save the payload and headers as a test fixture
