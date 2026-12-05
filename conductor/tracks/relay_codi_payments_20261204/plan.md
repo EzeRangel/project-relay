@@ -80,14 +80,15 @@ Reference: [spec.md](./spec.md)
 > The payload capture below was pulled forward to December 4 to de-risk the
 > unverified `PAID` path before any service depends on it.
 
-- [~] Task: Write failing tests for signature verification and payment deduplication
-- [ ] Task: Implement `POST /api/pey/webhook` reading the raw body before parsing, persisting allowlisted fields only
-- [ ] Task: Create the Pey webhook in `portal.pey.mx/developers` pointing at the Vercel URL and store `PEY_WEBHOOK_SECRET`
-- [~] Task: Capture one real approved $0.01 payment; save the payload and headers as a test fixture
-- [ ] Task: On `codi.pn.payment_received`, record the `Payment`, mark the charge `PAID`, advance the commitment, and notify the owner via Kapso
-- [ ] Task: Implement `refreshPendingPayments()` using `GET /transaction/{id}` and expiry handling
-- [ ] Task: Call `refreshPendingPayments()` from `/api/demo/state` with a 10-second cache and only when a charge is `PENDING`
-- [ ] Task: Add tests for duplicate webhook delivery and out-of-order events
+- [x] Task: Write failing tests for signature verification and payment deduplication [37933a1]
+- [x] Task: Implement `POST /api/pey/webhook` reading the raw body before parsing, persisting allowlisted fields only [6a98944]
+- [x] Task: Create the Pey webhook in `portal.pey.mx/developers` pointing at the Vercel URL and store `PEY_WEBHOOK_SECRET`
+  - Already active: the capture route received a real `codi.pn.payment_received` and the signature verified against the configured secret.
+- [x] Task: Capture one real approved $0.01 payment; save the payload and headers as a test fixture [37933a1]
+  - `test/fixtures/pey/codi.pn.payment_received.json`, with `metadata.clabe` and `trackingKey` redacted.
+- [x] Task: On `codi.pn.payment_received`, record the `Payment`, mark the charge `PAID`, advance the commitment, and notify the owner via Kapso [8e92b2c]
+- [x] Task: Implement `refreshPendingPayments()` using `GET /transaction/{id}` and expiry handling [8e92b2c]
+- [x] Task: Add tests for duplicate webhook delivery and out-of-order events [37933a1]
 - [ ] Task: Conductor - User Manual Verification 'Phase 5: Pey Webhook and Polling' (Protocol in workflow.md)
 
 ## Phase 6: Public Demo, Jury Mode, and Hardening
@@ -96,6 +97,7 @@ Reference: [spec.md](./spec.md)
 - [ ] Task: Implement `GET /api/demo/qr` returning a fixed $0.01 QR with `expiration: 0`, created once and reused
 - [ ] Task: Implement `POST /api/demo/command` running the three canonical owner commands, rate limited
 - [ ] Task: Implement `GET /api/demo/state` returning commitments, the conversation, the charge timeline, and the payment feed
+  - Calls `refreshPendingPayments()` with a 10-second cache, and only when a charge is `PENDING`.
 - [ ] Task: Implement `POST /api/demo/reset` behind `DEMO_RESET_TOKEN`
 - [ ] Task: Build the `/demo` page with the three zones, the jury console, and 2-second polling
 - [ ] Task: Add the live payment feed with timestamps and the paid animation
