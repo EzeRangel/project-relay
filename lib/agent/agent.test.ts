@@ -17,6 +17,10 @@ import type { LlmClient, LlmRequest, LlmResponse } from './llm';
 
 neonTesting();
 
+// Each test walks a whole conversation (several Neon round trips). Under the
+// full suite, with other files hitting Neon in parallel, 20 s is not enough.
+vi.setConfig({ testTimeout: 60_000 });
+
 const OWNER_PHONE = '526674794283';
 const CLIENT_PHONE = '6691234567';
 // Monday, December 7, 2026, 10:00 in Mazatlán.
