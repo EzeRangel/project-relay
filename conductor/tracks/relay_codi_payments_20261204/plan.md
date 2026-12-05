@@ -75,7 +75,7 @@ Reference: [spec.md](./spec.md)
 - [x] Task: Conductor - User Manual Verification 'Phase 4: Gemini Agent and Tools' (Protocol in workflow.md) [274e315]
   - Verified in production over WhatsApp. Known gap for Phase 5: `payment_status` says "pendiente" after a payment because nothing records payments yet.
 
-## Phase 5: Pey Webhook, Polling, and Notifications
+## Phase 5: Pey Webhook, Polling, and Notifications [checkpoint: e76bde1]
 
 > The payload capture below was pulled forward to December 4 to de-risk the
 > unverified `PAID` path before any service depends on it.
@@ -89,7 +89,8 @@ Reference: [spec.md](./spec.md)
 - [x] Task: On `codi.pn.payment_received`, record the `Payment`, mark the charge `PAID`, advance the commitment, and notify the owner via Kapso [8e92b2c]
 - [x] Task: Implement `refreshPendingPayments()` using `GET /transaction/{id}` and expiry handling [8e92b2c]
 - [x] Task: Add tests for duplicate webhook delivery and out-of-order events [37933a1]
-- [ ] Task: Conductor - User Manual Verification 'Phase 5: Pey Webhook and Polling' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 5: Pey Webhook and Polling' (Protocol in workflow.md) [e76bde1]
+  - `VERIFY_PHASE5=1` against real Pey and `dev` healed both stuck charges: `{"checked":2,"recorded":2,"expired":0}`, commitments 1 and 2 `confirmed` with `paid_amount_cents = 15000`.
 
 ## Phase 6: Public Demo, Jury Mode, and Hardening
 
