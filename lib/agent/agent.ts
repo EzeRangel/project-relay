@@ -21,6 +21,8 @@ export interface RelayAgentDeps {
   commitments: CommitmentsService;
   timeZone: string;
   expirationSeconds?: number;
+  /** Checks pending Pey transactions before answering `payment_status`. */
+  refreshPayments?: () => Promise<unknown>;
   /** Supplies recent conversation turns to the model. */
   messageRepository?: Pick<IMessageRepository, 'findByConversationId'> & Partial<IMessageRepository>;
   now?: () => Date;
@@ -53,6 +55,7 @@ export class RelayAgent implements OwnerAgent {
       charges: deps.charges,
       commitments: deps.commitments,
       expirationSeconds: deps.expirationSeconds,
+      refreshPayments: deps.refreshPayments,
     });
     this.timeZone = deps.timeZone;
     this.messages = deps.messageRepository;

@@ -129,6 +129,8 @@ export interface AgentToolsDeps {
   commitments: CommitmentsService;
   /** Seconds the payer has to approve a push, for the reply. */
   expirationSeconds?: number;
+  /** Checks pending Pey transactions before answering `payment_status`. */
+  refreshPayments?: () => Promise<unknown>;
 }
 
 /**
@@ -140,11 +142,13 @@ export class AgentTools {
   private readonly charges: ChargesService;
   private readonly commitments: CommitmentsService;
   private readonly expirationMinutes: number;
+  private readonly refreshPayments?: () => Promise<unknown>;
 
   constructor(deps: AgentToolsDeps) {
     this.charges = deps.charges;
     this.commitments = deps.commitments;
     this.expirationMinutes = Math.round((deps.expirationSeconds ?? 360) / 60);
+    this.refreshPayments = deps.refreshPayments;
   }
 
   /** Runs a tool the model chose. Unknown tools and bad arguments are refused. */
@@ -311,6 +315,16 @@ export class AgentTools {
   }
 
   async paymentStatus(clientName: string, ctx: ToolContext): Promise<string> {
+    // Pey may have approved the push without delivering its webhook. Checking
+    // first heals that gap, so the reply never says "pendiente" after paying.
+    try {
+      await this.refreshPayments?.();
+    } catch (error) {
+      logEvent('agent.payment_status.refresh_failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+
     return this.withClient(clientName, ctx, async (commitment) => {
       const charge = await this.commitments.latestCharge(commitment.id);
       const paid = `Lleva pagado ${formatPesos(commitment.paidAmountCents)} de ${formatPesos(commitment.totalAmountCents)}.`;

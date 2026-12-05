@@ -63,7 +63,11 @@ describe('RelayAgent', () => {
 
   function buildAgent(
     llm: LlmClient | null,
-    options: { demoAmountOverrideCents?: number | null; history?: Message[] } = {}
+    options: {
+      demoAmountOverrideCents?: number | null;
+      history?: Message[];
+      refreshPayments?: () => Promise<unknown>;
+    } = {}
   ) {
     const charges = new ChargesService({
       ownerPhone: OWNER_PHONE,
@@ -90,6 +94,7 @@ describe('RelayAgent', () => {
       commitments,
       timeZone: 'America/Mazatlan',
       now: () => NOW,
+      refreshPayments: options.refreshPayments,
       messageRepository: options.history
         ? {
             create: vi.fn(),
@@ -274,6 +279,20 @@ describe('RelayAgent', () => {
       const request = llm.generate.mock.calls[0][0];
       expect(request.tools.map((tool) => tool.name)).toContain('payment_status');
       expect(request.system).toContain('2026-12-07');
+    });
+
+    it('refreshes pending payments before answering payment_status', async () => {
+      const refreshPayments = vi.fn(async () => ({ checked: 1, recorded: 1, expired: 0 }));
+      const first = buildAgent(llmThatMustNotBeCalled(), { refreshPayments });
+      await first.respond(say(DECLARATION));
+
+      const llm = llmReturning({
+        toolCalls: [{ name: 'payment_status', args: { client_name: 'Ana' } }],
+      });
+      const reply = await buildAgent(llm, { refreshPayments }).respond(say('¿Ya pagó Ana?'));
+
+      expect(refreshPayments).toHaveBeenCalledTimes(1);
+      expect(reply).toContain('Ana Gómez');
     });
 
     it('declares a commitment from the model tool call', async () => {
