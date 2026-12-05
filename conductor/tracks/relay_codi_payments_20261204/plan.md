@@ -30,42 +30,48 @@ Reference: [spec.md](./spec.md)
 > `numRef` is sent as `0` (Pey's default). Charges are reconciled by
 > `transactionId`, so a sequence would add state with no consumer.
 
-## Phase 2: Kapso Messaging (Owner Only)
+## Phase 2: Kapso Messaging (Owner Only) [checkpoint: 18d8436]
 
 - [x] Task: Write failing unit tests for the Kapso client and inbound payload parser
 - [x] Task: Implement `lib/kapso/client.ts` with `sendText()` and `lib/kapso/webhook.ts` with `parseKapsoWebhook()`
 - [x] Task: Implement `POST /api/whatsapp/webhook` with signature verification, `DEMO_OWNER_PHONE` allowlist, and message-ID deduplication
 - [x] Task: Persist the owner conversation and messages using the existing `conversations`/`messages` tables
 - [x] Task: Add structured logging for inbound/outbound messages (no phone numbers in plain logs)
-- [~] Task: Activate the Kapso sandbox session with `DEMO_OWNER_PHONE` and verify a text round-trip
-  - Outbound confirmed on Dec 4 (HTTP 200, `wamid` returned). Inbound waits for the webhook to be repointed.
-- [~] Task: Repoint the Kapso webhook to the Vercel URL and store `KAPSO_WEBHOOK_SECRET`
-  - Secret stored in `.env.local`. URL repointed through the Platform API; delivery stays paused until the deployment carries the secret.
-- [ ] Task: Conductor - User Manual Verification 'Phase 2: Kapso Messaging' (Protocol in workflow.md)
+- [x] Task: Activate the Kapso sandbox session with `DEMO_OWNER_PHONE` and verify a text round-trip [96d6e11]
+  - Outbound confirmed on Dec 4 (HTTP 200, `wamid` returned). Inbound confirmed on Dec 4: the owner's "Hola" arrived through the Vercel webhook, was persisted, and the reply carries a `wamid`.
+- [x] Task: Repoint the Kapso webhook to the Vercel URL and store `KAPSO_WEBHOOK_SECRET` [96d6e11]
+  - Secret stored in `.env.local` and in Vercel (a signed probe returns 200). The webhook is active and points to `https://project-relay-omega.vercel.app/api/whatsapp/webhook`.
+- [x] Task: Conductor - User Manual Verification 'Phase 2: Kapso Messaging' (Protocol in workflow.md) [18d8436]
 
-## Phase 3: Pey Client and Charges Service
+## Phase 3: Pey Client and Charges Service [checkpoint: a161c6d]
 
-- [x] Task: Verify the Pey push path with a real $0.01 charge to the owner's phone (manual, 2026-12-04; rejected, so the `PAID` path is still unverified)
-- [ ] Task: Install `zod` and write failing tests for the Pey client with a mocked `fetch`
-- [ ] Task: Implement `lib/pey/client.ts` with `createPushCharge`, `createQr`, `createPaymentLink`, and `getTransaction`
-- [ ] Task: Add Bearer auth, 429/503 backoff, `requestId` logging, and the `REHEARSAL` fake
-- [ ] Task: Write failing unit tests for `draftCharge`, `confirmDraft`, and `executeCharge`
-- [ ] Task: Implement `lib/charges/service.ts` with deterministic amount calculation, the two-amount rule (`amount_cents` vs `charged_amount_cents`), and status transitions
-- [ ] Task: Enforce the `SÍ` guardrail: `confirmDraft` only accepts an owner message matching the regex after the draft exists
-- [ ] Task: Add the `SELECT … FOR UPDATE` transaction in `executeCharge` to prevent double charges
-- [ ] Task: Add a test proving no path reaches `createPushCharge` without a `CONFIRMED` draft
-- [ ] Task: Conductor - User Manual Verification 'Phase 3: Pey Client and Charges Service' (Protocol in workflow.md)
+- [x] Task: Verify the Pey push path with a real $0.01 charge to the owner's phone (manual, 2026-12-04; the `PAID` path was confirmed in the Phase 3 verification)
+- [x] Task: Install `zod` and write failing tests for the Pey client with a mocked `fetch` [6d526e0]
+- [x] Task: Implement `lib/pey/client.ts` with `createPushCharge`, `createQr`, `createPaymentLink`, and `getTransaction` [acc73ef]
+- [x] Task: Add Bearer auth, 429/503 backoff, `requestId` logging, and the `REHEARSAL` fake [acc73ef]
+  - POSTs retry only on an explicit 429/503, never after a network error: the push may already be on the payer's phone.
+- [x] Task: Write failing unit tests for `draftCharge`, `confirmDraft`, and `executeCharge` [91cd83a]
+- [x] Task: Implement `lib/charges/service.ts` with deterministic amount calculation, the two-amount rule (`amount_cents` vs `charged_amount_cents`), and status transitions [29b4027]
+- [x] Task: Enforce the `SÍ` guardrail: `confirmDraft` only accepts an owner message matching the regex after the draft exists [29b4027]
+  - The spec's `\b` never matches `sí` in JavaScript (`í` is not a word character); a Unicode-aware lookahead keeps the intent.
+- [x] Task: Add the `SELECT … FOR UPDATE` transaction in `executeCharge` to prevent double charges [29b4027]
+  - Mutation-checked: without the lock, the concurrent test sends two pushes.
+- [x] Task: Add a test proving no path reaches `createPushCharge` without a `CONFIRMED` draft [91cd83a]
+- [x] Task: Conductor - User Manual Verification 'Phase 3: Pey Client and Charges Service' (Protocol in workflow.md) [a161c6d]
+  - Real $0.01 push through `ChargesService`, approved by the owner; `GET /transaction/{id}` returned `PAID` 39 s later. `codiId` is not purely numeric, and Pey strips accents from the concept.
 
 ## Phase 4: Gemini Agent and Tools
 
-- [ ] Task: Write failing unit tests for the agent with a fake LLM client
-- [ ] Task: Implement `lib/agent/llm.ts` (Gemini function-calling client behind an interface)
-- [ ] Task: Implement `lib/agent/tools.ts` with `declare_commitment`, `draft_charge`, `execute_charge`, `charge_fallback`, `cancel_commitment`, `weekly_summary`, and `payment_status`
-- [ ] Task: Implement the Spanish (Mexican) system prompt and the tool-calling loop
-- [ ] Task: Implement the deterministic command layer for the five demo commands, ahead of the model
-- [ ] Task: Ensure the LLM never receives the ability to set amounts or phone numbers at execution time
-- [ ] Task: Add prompt-injection tests (non-owner sender, malicious owner text)
-- [ ] Task: Log Gemini token usage to stay within the ~100 MXN budget
+- [x] Task: Write failing unit tests for the agent with a fake LLM client [b7aee3d]
+- [x] Task: Implement `lib/agent/llm.ts` (Gemini function-calling client behind an interface) [d903271]
+- [x] Task: Implement `lib/agent/tools.ts` with `declare_commitment`, `draft_charge`, `execute_charge`, `charge_fallback`, `cancel_commitment`, `weekly_summary`, and `payment_status` [d903271]
+  - `charge_fallback` creates a Pey payment link; a QR cannot be forwarded as WhatsApp text and comes with the demo in Phase 6.
+- [x] Task: Implement the Spanish (Mexican) system prompt and the tool-calling loop [d903271]
+  - One model round: the tool's reply is sent verbatim, and the model's own text is used only when it asks for missing data.
+- [x] Task: Implement the deterministic command layer for the five demo commands, ahead of the model [d903271]
+- [x] Task: Ensure the LLM never receives the ability to set amounts or phone numbers at execution time [d903271]
+- [x] Task: Add prompt-injection tests (non-owner sender, malicious owner text) [b7aee3d]
+- [x] Task: Log Gemini token usage to stay within the ~100 MXN budget [d903271]
 - [ ] Task: Conductor - User Manual Verification 'Phase 4: Gemini Agent and Tools' (Protocol in workflow.md)
 
 ## Phase 5: Pey Webhook, Polling, and Notifications

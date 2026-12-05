@@ -94,9 +94,25 @@ async function buildService(): Promise<WhatsAppService> {
   const { DrizzleMessageRepository } = await import(
     '../../../../repositories/drizzle/DrizzleMessageRepository'
   );
+  const { DrizzleChargeDraftRepository } = await import(
+    '../../../../repositories/drizzle/DrizzleChargeDraftRepository'
+  );
+  const { DrizzleChargeRepository } = await import(
+    '../../../../repositories/drizzle/DrizzleChargeRepository'
+  );
+  const { DrizzleCommitmentRepository } = await import(
+    '../../../../repositories/drizzle/DrizzleCommitmentRepository'
+  );
+  const { drizzleChargesTransaction } = await import(
+    '../../../../repositories/drizzle/drizzleChargesTransaction'
+  );
   const { KapsoClient } = await import('../../../../lib/kapso/client');
+  const { createPeyClient } = await import('../../../../lib/pey');
+  const { ChargesService } = await import('../../../../lib/charges/service');
+  const { CommitmentsService } = await import('../../../../lib/commitments/service');
+  const { GeminiClient } = await import('../../../../lib/agent/llm');
+  const { RelayAgent } = await import('../../../../lib/agent/agent');
   const { WhatsAppService } = await import('../../../../services/WhatsAppService');
-  const { EchoAgent } = await import('../../../../services/agent/EchoAgent');
 
   const business = await new DrizzleBusinessRepository(db).findFirstActive();
 
@@ -104,17 +120,55 @@ async function buildService(): Promise<WhatsAppService> {
     throw new Error('No active business is configured');
   }
 
+  const env = process.env;
+  const expirationSeconds = Number(env.CODI_EXPIRATION_SECONDS) || 360;
+  const overrideCents = Number(env.DEMO_AMOUNT_OVERRIDE_CENTS);
+  const messageRepository = new DrizzleMessageRepository(db);
+  const commitmentRepository = new DrizzleCommitmentRepository(db);
+  const chargeDraftRepository = new DrizzleChargeDraftRepository(db);
+
+  const charges = new ChargesService({
+    ownerPhone,
+    pey: createPeyClient(env),
+    commitmentRepository,
+    chargeDraftRepository,
+    transaction: drizzleChargesTransaction(db),
+    expirationSeconds,
+    demoAmountOverrideCents:
+      Number.isInteger(overrideCents) && overrideCents > 0 ? overrideCents : null,
+    appUrl: env.NEXT_PUBLIC_APP_URL,
+  });
+
+  const commitments = new CommitmentsService({
+    commitmentRepository,
+    chargeDraftRepository,
+    chargeRepository: new DrizzleChargeRepository(db),
+  });
+
+  const llm =
+    env.GEMINI_API_KEY && env.GEMINI_LLM_MODEL
+      ? new GeminiClient({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_LLM_MODEL })
+      : null;
+
   return new WhatsAppService({
     businessId: business.id,
     ownerPhone,
     conversationRepository: new DrizzleConversationRepository(db),
     customerRepository: new DrizzleCustomerRepository(db),
-    messageRepository: new DrizzleMessageRepository(db),
+    messageRepository,
     messenger: new KapsoClient({
-      apiKey: process.env.KAPSO_API_KEY ?? '',
-      phoneNumberId: process.env.KAPSO_PHONE_NUMBER_ID ?? '',
+      apiKey: env.KAPSO_API_KEY ?? '',
+      phoneNumberId: env.KAPSO_PHONE_NUMBER_ID ?? '',
     }),
-    agent: new EchoAgent(),
+    agent: new RelayAgent({
+      ownerPhone,
+      llm,
+      charges,
+      commitments,
+      timeZone: business.timezone,
+      expirationSeconds,
+      messageRepository,
+    }),
   });
 }
 

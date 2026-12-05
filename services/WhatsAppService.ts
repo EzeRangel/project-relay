@@ -5,9 +5,21 @@ import type { KapsoInboundMessage } from '../lib/kapso/webhook';
 import { samePhone } from '../lib/phone';
 import { logEvent, phoneTag } from '../lib/log';
 
-/** Turns an owner message into the reply to send back. */
+/** One inbound owner message, as the agent needs it. */
+export interface OwnerAgentInput {
+  businessId: number;
+  phone: string;
+  text: string;
+  /** WhatsApp message id: what a charge confirmation records. */
+  messageId: string;
+  /** When the message was stored: a "SÍ" must be newer than its draft. */
+  receivedAt: Date;
+  conversationId: number;
+}
+
+/** Turns an owner message into the reply to send back. An empty reply sends nothing. */
 export interface OwnerAgent {
-  respond(input: { businessId: number; phone: string; text: string }): Promise<string>;
+  respond(input: OwnerAgentInput): Promise<string>;
 }
 
 /** The outbound half of the messaging provider. */
@@ -83,7 +95,7 @@ export class WhatsAppService {
     const customer = await this.ensureCustomer(message.from);
     const conversation = await this.ensureConversation(customer.id, message.from);
 
-    await this.messageRepository.create({
+    const stored = await this.messageRepository.create({
       conversationId: conversation.id,
       senderType: 'customer',
       content: message.text,
@@ -105,11 +117,19 @@ export class WhatsAppService {
         businessId: this.businessId,
         phone: message.from,
         text: message.text,
+        messageId: message.messageId,
+        receivedAt: stored.createdAt,
+        conversationId: conversation.id,
       });
     } catch (error) {
       degraded = true;
       this.log('whatsapp.agent.failed', { phoneTag: tag, error: errorMessage(error) });
       reply = FALLBACK_REPLY;
+    }
+
+    if (!reply) {
+      this.log('whatsapp.reply.skipped', { phoneTag: tag, messageId: message.messageId });
+      return { status: 'replied', reply };
     }
 
     let sentMessageId: string | null;
