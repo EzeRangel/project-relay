@@ -24,6 +24,16 @@ export class DrizzleCommitmentRepository implements ICommitmentRepository {
     return result[0] ?? null;
   }
 
+  async findByIdForUpdate(id: number): Promise<Commitment | null> {
+    const result = await this.db
+      .select()
+      .from(commitments)
+      .where(eq(commitments.id, id))
+      .for('update')
+      .limit(1);
+    return result[0] ?? null;
+  }
+
   async findByBusinessId(businessId: number): Promise<Commitment[]> {
     return await this.db
       .select()
