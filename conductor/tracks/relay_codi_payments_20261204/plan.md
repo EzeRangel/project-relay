@@ -60,7 +60,7 @@ Reference: [spec.md](./spec.md)
 - [x] Task: Conductor - User Manual Verification 'Phase 3: Pey Client and Charges Service' (Protocol in workflow.md) [a161c6d]
   - Real $0.01 push through `ChargesService`, approved by the owner; `GET /transaction/{id}` returned `PAID` 39 s later. `codiId` is not purely numeric, and Pey strips accents from the concept.
 
-## Phase 4: Gemini Agent and Tools
+## Phase 4: Gemini Agent and Tools [checkpoint: 274e315]
 
 - [x] Task: Write failing unit tests for the agent with a fake LLM client [b7aee3d]
 - [x] Task: Implement `lib/agent/llm.ts` (Gemini function-calling client behind an interface) [d903271]
@@ -72,7 +72,8 @@ Reference: [spec.md](./spec.md)
 - [x] Task: Ensure the LLM never receives the ability to set amounts or phone numbers at execution time [d903271]
 - [x] Task: Add prompt-injection tests (non-owner sender, malicious owner text) [b7aee3d]
 - [x] Task: Log Gemini token usage to stay within the ~100 MXN budget [d903271]
-- [ ] Task: Conductor - User Manual Verification 'Phase 4: Gemini Agent and Tools' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 4: Gemini Agent and Tools' (Protocol in workflow.md) [274e315]
+  - Verified in production over WhatsApp. Known gap for Phase 5: `payment_status` says "pendiente" after a payment because nothing records payments yet.
 
 ## Phase 5: Pey Webhook, Polling, and Notifications
 
