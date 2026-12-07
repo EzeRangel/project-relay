@@ -115,6 +115,7 @@ Reference: [spec.md](./spec.md)
   - Automated in `test/e2e/rehearsal.test.ts` through the real route handlers on an ephemeral branch; Pey, Kapso and Gemini are never called.
 - [ ] Task: Execute one real end-to-end flow: push, approval, webhook, owner notification
 - [ ] Task: Configure all Vercel environment variables on a persistent database and repoint both webhooks
+  - Decision (Dec 7, user): the demo stays on Neon `dev` (`br-rough-snow-at373e14`) through the hackathon; `production` is empty and waits for a real beta. The user manages Vercel env vars. `feat/pivot-producto` deploys only after a merge to `main`.
 - [ ] Task: Conductor - User Manual Verification 'Phase 7: End-to-End' (Protocol in workflow.md)
 
 ## Phase 8: Delivery
