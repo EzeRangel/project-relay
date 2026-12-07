@@ -24,11 +24,48 @@ async function buildDemoService(): Promise<DemoService> {
   const { DrizzleChargeRepository } = await import(
     '../../repositories/drizzle/DrizzleChargeRepository'
   );
+  const { DrizzleChargeDraftRepository } = await import(
+    '../../repositories/drizzle/DrizzleChargeDraftRepository'
+  );
+  const { DrizzleCommitmentRepository } = await import(
+    '../../repositories/drizzle/DrizzleCommitmentRepository'
+  );
+  const { DrizzleBusinessRepository } = await import(
+    '../../repositories/drizzle/DrizzleBusinessRepository'
+  );
   const { createPeyClient } = await import('../pey');
+  const { CommitmentsService } = await import('../commitments/service');
+  const { createConsoleAgent } = await import('./console');
   const { DemoService } = await import('./service');
 
+  const ownerPhone = env.DEMO_OWNER_PHONE ?? '';
+
+  if (!ownerPhone) {
+    throw new Error('DEMO_OWNER_PHONE is not configured');
+  }
+
+  const business = await new DrizzleBusinessRepository(db).findFirstActive();
+
+  if (!business) {
+    throw new Error('No active business is configured');
+  }
+
+  const chargeRepository = new DrizzleChargeRepository(db);
+  const commitments = new CommitmentsService({
+    commitmentRepository: new DrizzleCommitmentRepository(db),
+    chargeDraftRepository: new DrizzleChargeDraftRepository(db),
+    chargeRepository,
+  });
+
   return new DemoService({
+    businessId: business.id,
+    ownerPhone,
     pey: createPeyClient(env),
-    chargeRepository: new DrizzleChargeRepository(db),
+    chargeRepository,
+    consoleAgent: createConsoleAgent({
+      ownerPhone,
+      commitments,
+      timeZone: business.timezone,
+    }),
   });
 }

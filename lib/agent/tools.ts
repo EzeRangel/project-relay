@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { logEvent } from '../log';
 import { PeyError } from '../pey/client';
-import { ChargeError, type ChargeKind, type ChargesService, type OwnerMessage } from '../charges/service';
+import { ChargeError, type ChargeKind, type ChargesPort, type OwnerMessage } from '../charges/service';
 import type { CommitmentsService } from '../commitments/service';
 import type { Commitment } from '../../repositories/interfaces/ICommitmentRepository';
 import type { ChargeDraft } from '../../repositories/interfaces/IChargeDraftRepository';
@@ -125,7 +125,7 @@ export interface DeclareInput {
 }
 
 export interface AgentToolsDeps {
-  charges: ChargesService;
+  charges: ChargesPort;
   commitments: CommitmentsService;
   /** Seconds the payer has to approve a push, for the reply. */
   expirationSeconds?: number;
@@ -139,7 +139,7 @@ export interface AgentToolsDeps {
  * come from code, never from the model's wording.
  */
 export class AgentTools {
-  private readonly charges: ChargesService;
+  private readonly charges: ChargesPort;
   private readonly commitments: CommitmentsService;
   private readonly expirationMinutes: number;
   private readonly refreshPayments?: () => Promise<unknown>;

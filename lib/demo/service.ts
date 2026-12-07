@@ -1,6 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { logEvent } from '../log';
 import type { PeyClient } from '../pey/client';
 import type { IChargeRepository } from '../../repositories/interfaces/IChargeRepository';
+import type { OwnerAgent } from '../../services/WhatsAppService';
+import { CONSOLE_COMMANDS, type ConsoleCommandKey } from './console';
+import { maskPhones } from './mask';
 
 /** The public QR always asks for one cent: Pey has no sandbox. */
 export const DEMO_QR_AMOUNT_CENTS = 1;
@@ -16,26 +20,67 @@ export interface DemoQr {
   qrImage: string | null;
 }
 
+export interface ConsoleResult {
+  command: ConsoleCommandKey;
+  /** The owner message the console replayed. */
+  text: string;
+  /** The agent's reply, with phones masked. */
+  reply: string;
+}
+
 export interface DemoServiceDeps {
+  businessId: number;
+  /** `DEMO_OWNER_PHONE`: the console speaks as the owner. */
+  ownerPhone: string;
   pey: PeyClient;
   chargeRepository: IChargeRepository;
+  /** The read-only agent from `createConsoleAgent`. */
+  consoleAgent: OwnerAgent;
   now?: () => Date;
 }
 
 /**
- * The public demo: the fixed QR the jury pays.
+ * The public demo: the fixed QR the jury pays and the jury console.
  *
- * Everything here is read-only for visitors except paying the QR, which is
- * the point of the demo.
+ * Nothing a visitor triggers here can move money: the console agent has
+ * read-only charges, and paying the QR is the visitor's own transfer.
  */
 export class DemoService {
+  private readonly businessId: number;
+  private readonly ownerPhone: string;
   private readonly pey: PeyClient;
   private readonly charges: IChargeRepository;
+  private readonly consoleAgent: OwnerAgent;
+  private readonly now: () => Date;
   private qrInFlight: Promise<DemoQr> | null = null;
 
   constructor(deps: DemoServiceDeps) {
+    this.businessId = deps.businessId;
+    this.ownerPhone = deps.ownerPhone;
     this.pey = deps.pey;
     this.charges = deps.chargeRepository;
+    this.consoleAgent = deps.consoleAgent;
+    this.now = deps.now ?? (() => new Date());
+  }
+
+  /**
+   * Replays one canonical owner command through the read-only console agent.
+   * The reply is shown on the page; nothing is sent over WhatsApp.
+   */
+  async runCommand(command: ConsoleCommandKey): Promise<ConsoleResult> {
+    const { text } = CONSOLE_COMMANDS[command];
+    const reply = await this.consoleAgent.respond({
+      businessId: this.businessId,
+      phone: this.ownerPhone,
+      text,
+      messageId: `console-${randomUUID()}`,
+      receivedAt: this.now(),
+      // The console agent has no model, so it never reads conversation history.
+      conversationId: 0,
+    });
+
+    logEvent('demo.console.command', { command });
+    return { command, text, reply: maskPhones(reply) };
   }
 
   /**

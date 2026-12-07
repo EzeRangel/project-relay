@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ChargeError } from '../charges/service';
+import { ChargeError, isConfirmation, type ChargesPort } from '../charges/service';
+import { normalizeName } from '../agent/format';
 import { CONSOLE_COMMANDS, ReadOnlyCharges } from './console';
 
 describe('ReadOnlyCharges', () => {
-  const charges = new ReadOnlyCharges();
+  const charges: ChargesPort = new ReadOnlyCharges();
   const message = { id: 'console-1', from: '526674794283', text: 'SÍ', receivedAt: new Date() };
 
   it('drafts in memory only, so nothing is left for a later "SÍ"', async () => {
@@ -24,14 +25,15 @@ describe('CONSOLE_COMMANDS', () => {
     expect(Object.keys(CONSOLE_COMMANDS)).toEqual(['declare', 'summary', 'cancel']);
 
     for (const command of Object.values(CONSOLE_COMMANDS)) {
-      expect(command.text).not.toMatch(/^\s*(s[ií]|dale|va|confirmo)/iu);
+      expect(isConfirmation(command.text)).toBe(false);
       expect(command.label).toBeTruthy();
     }
   });
 
   it('uses a client name that cannot match the client of the recorded flow', () => {
     for (const command of Object.values(CONSOLE_COMMANDS)) {
-      expect(command.text).not.toMatch(/\bana\b/iu);
+      const words = normalizeName(command.text).split(/[^a-z]+/);
+      expect(words).not.toContain('ana');
     }
   });
 });
