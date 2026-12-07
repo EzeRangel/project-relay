@@ -111,7 +111,8 @@ Reference: [spec.md](./spec.md)
 - [x] Task: Remove the old `/api/webhook` route and its test [18f56f7]
 - [x] Task: Run the full test suite and `npm run build`; fix any regressions [18f56f7]
   - 303 passed, 6 skipped; `tsc` and `next build` green. Nothing to fix: the lint errors are the pre-existing `db: any`.
-- [~] Task: Execute an end-to-end rehearsal with `REHEARSAL=1`
+- [x] Task: Execute an end-to-end rehearsal with `REHEARSAL=1` [2e7ef75]
+  - Automated in `test/e2e/rehearsal.test.ts` through the real route handlers on an ephemeral branch; Pey, Kapso and Gemini are never called.
 - [ ] Task: Execute one real end-to-end flow: push, approval, webhook, owner notification
 - [ ] Task: Configure all Vercel environment variables on a persistent database and repoint both webhooks
 - [ ] Task: Conductor - User Manual Verification 'Phase 7: End-to-End' (Protocol in workflow.md)
