@@ -106,10 +106,14 @@ async function buildService(): Promise<WhatsAppService> {
   const { drizzleChargesTransaction } = await import(
     '../../../../repositories/drizzle/drizzleChargesTransaction'
   );
+  const { drizzlePaymentsTransaction } = await import(
+    '../../../../repositories/drizzle/drizzlePaymentsTransaction'
+  );
   const { KapsoClient } = await import('../../../../lib/kapso/client');
   const { createPeyClient } = await import('../../../../lib/pey');
   const { ChargesService } = await import('../../../../lib/charges/service');
   const { CommitmentsService } = await import('../../../../lib/commitments/service');
+  const { PaymentsService } = await import('../../../../lib/payments/service');
   const { GeminiClient } = await import('../../../../lib/agent/llm');
   const { RelayAgent } = await import('../../../../lib/agent/agent');
   const { WhatsAppService } = await import('../../../../services/WhatsAppService');
@@ -126,10 +130,16 @@ async function buildService(): Promise<WhatsAppService> {
   const messageRepository = new DrizzleMessageRepository(db);
   const commitmentRepository = new DrizzleCommitmentRepository(db);
   const chargeDraftRepository = new DrizzleChargeDraftRepository(db);
+  const chargeRepository = new DrizzleChargeRepository(db);
+  const pey = createPeyClient(env);
+  const messenger = new KapsoClient({
+    apiKey: env.KAPSO_API_KEY ?? '',
+    phoneNumberId: env.KAPSO_PHONE_NUMBER_ID ?? '',
+  });
 
   const charges = new ChargesService({
     ownerPhone,
-    pey: createPeyClient(env),
+    pey,
     commitmentRepository,
     chargeDraftRepository,
     transaction: drizzleChargesTransaction(db),
@@ -139,10 +149,19 @@ async function buildService(): Promise<WhatsAppService> {
     appUrl: env.NEXT_PUBLIC_APP_URL,
   });
 
+  const payments = new PaymentsService({
+    pey,
+    chargeRepository,
+    transaction: drizzlePaymentsTransaction(db),
+    notifyOwner: async (text) => {
+      await messenger.sendText(ownerPhone, text);
+    },
+  });
+
   const commitments = new CommitmentsService({
     commitmentRepository,
     chargeDraftRepository,
-    chargeRepository: new DrizzleChargeRepository(db),
+    chargeRepository,
   });
 
   const llm =
@@ -156,10 +175,7 @@ async function buildService(): Promise<WhatsAppService> {
     conversationRepository: new DrizzleConversationRepository(db),
     customerRepository: new DrizzleCustomerRepository(db),
     messageRepository,
-    messenger: new KapsoClient({
-      apiKey: env.KAPSO_API_KEY ?? '',
-      phoneNumberId: env.KAPSO_PHONE_NUMBER_ID ?? '',
-    }),
+    messenger,
     agent: new RelayAgent({
       ownerPhone,
       llm,
@@ -167,6 +183,7 @@ async function buildService(): Promise<WhatsAppService> {
       commitments,
       timeZone: business.timezone,
       expirationSeconds,
+      refreshPayments: () => payments.refreshPendingPayments(),
       messageRepository,
     }),
   });

@@ -1,6 +1,6 @@
 import { logEvent, phoneTag } from '../log';
 import { samePhone } from '../phone';
-import type { ChargesService } from '../charges/service';
+import type { ChargesPort } from '../charges/service';
 import type { CommitmentsService } from '../commitments/service';
 import type { IMessageRepository } from '../../repositories/interfaces/IMessageRepository';
 import type { OwnerAgent, OwnerAgentInput } from '../../services/WhatsAppService';
@@ -17,10 +17,12 @@ export interface RelayAgentDeps {
   ownerPhone: string;
   /** Null runs the demo commands only. */
   llm: LlmClient | null;
-  charges: ChargesService;
+  charges: ChargesPort;
   commitments: CommitmentsService;
   timeZone: string;
   expirationSeconds?: number;
+  /** Checks pending Pey transactions before answering `payment_status`. */
+  refreshPayments?: () => Promise<unknown>;
   /** Supplies recent conversation turns to the model. */
   messageRepository?: Pick<IMessageRepository, 'findByConversationId'> & Partial<IMessageRepository>;
   now?: () => Date;
@@ -53,6 +55,7 @@ export class RelayAgent implements OwnerAgent {
       charges: deps.charges,
       commitments: deps.commitments,
       expirationSeconds: deps.expirationSeconds,
+      refreshPayments: deps.refreshPayments,
     });
     this.timeZone = deps.timeZone;
     this.messages = deps.messageRepository;

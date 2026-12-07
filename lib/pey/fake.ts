@@ -86,6 +86,11 @@ export class FakePeyClient implements PeyClient {
     return { ...transaction };
   }
 
+  /** Push transaction ids, oldest first: what a rehearsal pays. */
+  transactionIds(): string[] {
+    return [...this.transactions.keys()];
+  }
+
   /** Simulates the payer approving a push. */
   pay(transactionId: string, datePaid: Date = new Date()): PeyTransaction {
     const transaction = this.transactions.get(transactionId);

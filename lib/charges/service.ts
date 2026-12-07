@@ -24,7 +24,8 @@ export type ChargeErrorCode =
   | 'DRAFT_NOT_CONFIRMED'
   | 'NOT_OWNER'
   | 'NOT_A_CONFIRMATION'
-  | 'CONFIRMATION_BEFORE_DRAFT';
+  | 'CONFIRMATION_BEFORE_DRAFT'
+  | 'READ_ONLY';
 
 /** A refused charge operation. `code` is stable; the message is for logs. */
 export class ChargeError extends Error {
@@ -103,6 +104,15 @@ export interface PaymentLinkCharge {
   kind: ChargeKind;
   url: string;
 }
+
+/**
+ * What the agent needs from charges. The jury console plugs in a read-only
+ * implementation, so it can never confirm, send or link a charge.
+ */
+export type ChargesPort = Pick<
+  ChargesService,
+  'draftCharge' | 'confirmDraft' | 'executeCharge' | 'rejectDraft' | 'createPaymentLink'
+>;
 
 /**
  * Charges: the only code that asks Pey for money.

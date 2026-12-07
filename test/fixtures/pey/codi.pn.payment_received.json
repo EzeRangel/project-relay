@@ -1,0 +1,32 @@
+{
+  "capturedAt": "2026-12-05",
+  "note": "Real codi.pn.payment_received delivery captured by the temporary /api/pey/webhook route. The body was redacted before logging: metadata.clabe and metadata.trackingKey are replaced by placeholders. The signature was valid against the raw body.",
+  "signature": {
+    "valid": true
+  },
+  "headers": {
+    "webhook-id": "msg_663258dfe902e41f754cedfcca0dc81e34e1c450237c749cbf893706f87d30ab",
+    "webhook-timestamp": "1796444945",
+    "webhook-signature": "v1,09we/sb86fRTjAB5FRsWksl2dF4qbR3yzg4qitayito=",
+    "content-type": "application/json",
+    "user-agent": "python-requests/2.32.3"
+  },
+  "body": {
+    "amount": 0.01,
+    "apiKeyId": "01M912BE59ANBD2V0S840MF7G8",
+    "bankAccountId": null,
+    "concept": "Anticipo Acrilicas",
+    "datePaid": 1796444942,
+    "numRef": "0",
+    "transactionId": "01M927AVHW6265ESHWFR3J7RZE",
+    "type": "codi.pn.payment_received",
+    "metadata": {
+      "accountType": 40,
+      "bankCode": 40012,
+      "clabe": "[redacted 18 chars]",
+      "description": "Anticipo Acrilicas",
+      "numRef": "0",
+      "trackingKey": "[redacted 10 chars]"
+    }
+  }
+}

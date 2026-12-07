@@ -71,6 +71,13 @@
       "when": 1796418327261,
       "tag": "0009_youthful_the_fallen",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796655292721,
+      "tag": "0010_narrow_miracleman",
+      "breakpoints": true
     }
   ]
 }

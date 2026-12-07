@@ -1,63 +1,119 @@
 import { NextResponse } from 'next/server';
+import { logEvent } from '../../../../lib/log';
 import { verifyPeySignature } from '../../../../lib/pey/signature';
+import { parsePeyWebhook } from '../../../../lib/pey/webhook';
+import type { PaymentsService } from '../../../../lib/payments/service';
 
 /**
- * Temporary capture endpoint for Pey webhooks.
+ * Pey payment webhook.
  *
- * Its only job is to record the real payload shape and the signature headers
- * so the production handler (Phase 5) is built against observed data instead
- * of assumptions. It does not verify signatures yet and persists nothing.
- *
- * The payer's CLABE arrives inside `metadata` and must never be stored
- * (hackathon rules §8.6), so it is redacted before logging.
+ * Thin by design: verify the Standard Webhooks signature over the raw body,
+ * parse only the fields Relay needs, and delegate persistence to the payments
+ * service. The payer's CLABE is never part of the parsed payload.
  */
-const SENSITIVE_KEYS = new Set(['clabe', 'trackingKey']);
+export async function POST(request: Request) {
+  const secret = process.env.PEY_WEBHOOK_SECRET ?? '';
 
-function redact(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(redact);
-  }
-
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>).map(([key, inner]) => [
-        key,
-        SENSITIVE_KEYS.has(key) ? `[redacted ${String(inner).length} chars]` : redact(inner),
-      ]),
+  if (!secret) {
+    logEvent('payments.webhook.misconfigured', { missing: 'PEY_WEBHOOK_SECRET' });
+    return NextResponse.json(
+      { error: 'Pey webhook secret is not configured' },
+      { status: 500 }
     );
   }
 
-  return value;
-}
-
-export async function POST(request: Request) {
-  const raw = await request.text();
-
-  const headers = {
-    'webhook-id': request.headers.get('webhook-id'),
-    'webhook-timestamp': request.headers.get('webhook-timestamp'),
-    'webhook-signature': request.headers.get('webhook-signature'),
-    'content-type': request.headers.get('content-type'),
-    'user-agent': request.headers.get('user-agent'),
-  };
+  const rawBody = await request.text();
+  const webhookId = request.headers.get('webhook-id');
 
   const signature = verifyPeySignature({
-    rawBody: raw,
-    id: headers['webhook-id'],
-    timestamp: headers['webhook-timestamp'],
-    signatureHeader: headers['webhook-signature'],
-    secret: process.env.PEY_WEBHOOK_SECRET ?? '',
+    rawBody,
+    id: webhookId,
+    timestamp: request.headers.get('webhook-timestamp'),
+    signatureHeader: request.headers.get('webhook-signature'),
+    secret,
   });
 
-  let body: unknown = raw;
-
-  try {
-    body = redact(JSON.parse(raw));
-  } catch {
-    // Not JSON: keep the raw text so the shape is still visible.
+  if (!signature.valid || !webhookId) {
+    logEvent('payments.webhook.rejected', {
+      reason: signature.valid ? 'missing_webhook_id' : signature.reason,
+    });
+    return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
   }
 
-  console.log('[pey-webhook-capture]', JSON.stringify({ signature, headers, body }));
+  let body: unknown;
 
-  return NextResponse.json({ ok: true });
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const event = parsePeyWebhook(body);
+
+  if (!event) {
+    return NextResponse.json({ ignored: 'unsupported_event' });
+  }
+
+  try {
+    const service = await getService();
+    const result = await service.handleWebhook(webhookId, event);
+    return NextResponse.json({ received: true, status: result.status });
+  } catch (error) {
+    logEvent('payments.webhook.failed', { error: errorMessage(error) });
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+let cachedService: Promise<PaymentsService> | null = null;
+
+/**
+ * Built on first use: the database client throws at import time when
+ * `DATABASE_URL` is missing, which would break `next build`.
+ */
+async function getService(): Promise<PaymentsService> {
+  if (!cachedService) {
+    cachedService = buildService().catch((error) => {
+      cachedService = null;
+      throw error;
+    });
+  }
+
+  return cachedService;
+}
+
+async function buildService(): Promise<PaymentsService> {
+  const env = process.env;
+  const { db } = await import('../../../../db');
+  const { DrizzleChargeRepository } = await import(
+    '../../../../repositories/drizzle/DrizzleChargeRepository'
+  );
+  const { drizzlePaymentsTransaction } = await import(
+    '../../../../repositories/drizzle/drizzlePaymentsTransaction'
+  );
+  const { KapsoClient } = await import('../../../../lib/kapso/client');
+  const { createPeyClient } = await import('../../../../lib/pey');
+  const { PaymentsService } = await import('../../../../lib/payments/service');
+
+  const ownerPhone = env.DEMO_OWNER_PHONE ?? '';
+  const messenger = ownerPhone
+    ? new KapsoClient({
+        apiKey: env.KAPSO_API_KEY ?? '',
+        phoneNumberId: env.KAPSO_PHONE_NUMBER_ID ?? '',
+      })
+    : null;
+
+  return new PaymentsService({
+    pey: createPeyClient(env),
+    chargeRepository: new DrizzleChargeRepository(db),
+    transaction: drizzlePaymentsTransaction(db),
+    notifyOwner: messenger
+      ? async (text) => {
+          await messenger.sendText(ownerPhone, text);
+        }
+      : undefined,
+  });
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
