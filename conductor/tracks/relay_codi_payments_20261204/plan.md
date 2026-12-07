@@ -97,9 +97,9 @@ Reference: [spec.md](./spec.md)
 - [x] Task: Write failing tests for demo QR reuse, multiple payments against one charge, and the reset token [d421188]
 - [x] Task: Implement `GET /api/demo/qr` returning a fixed $0.01 QR with `expiration: 0`, created once and reused [5e3d0cb]
 - [x] Task: Implement `POST /api/demo/command` running the three canonical owner commands, rate limited [191f339]
-- [~] Task: Implement `GET /api/demo/state` returning commitments, the conversation, the charge timeline, and the payment feed
+- [x] Task: Implement `GET /api/demo/state` returning commitments, the conversation, the charge timeline, and the payment feed [a5928e4]
   - Calls `refreshPendingPayments()` with a 10-second cache, and only when a charge is `PENDING`.
-- [ ] Task: Implement `POST /api/demo/reset` behind `DEMO_RESET_TOKEN`
+- [~] Task: Implement `POST /api/demo/reset` behind `DEMO_RESET_TOKEN`
 - [ ] Task: Build the `/demo` page with the three zones, the jury console, and 2-second polling
 - [ ] Task: Add the live payment feed with timestamps and the paid animation
 - [ ] Task: Add the honest note explaining why the WhatsApp sandbox reaches a single phone
