@@ -11,7 +11,7 @@ import type {
   IDemoRepository,
 } from '../../repositories/interfaces/IDemoRepository';
 import type { OwnerAgent } from '../../services/WhatsAppService';
-import { CONSOLE_COMMANDS, type ConsoleCommandKey } from './console';
+import { CONSOLE_COMMANDS, type ConsoleCommandKey } from './commands';
 import { maskPhones } from './mask';
 
 /** The public QR always asks for one cent: Pey has no sandbox. */

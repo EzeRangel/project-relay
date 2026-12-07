@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isConsoleCommand } from '../../../../lib/demo/console';
+import { isConsoleCommand } from '../../../../lib/demo/commands';
 import { getDemoService } from '../../../../lib/demo/factory';
 import { createRateLimiter } from '../../../../lib/demo/rateLimit';
 import { logEvent } from '../../../../lib/log';
