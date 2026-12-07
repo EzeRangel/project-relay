@@ -92,7 +92,7 @@ Reference: [spec.md](./spec.md)
 - [x] Task: Conductor - User Manual Verification 'Phase 5: Pey Webhook and Polling' (Protocol in workflow.md) [e76bde1]
   - `VERIFY_PHASE5=1` against real Pey and `dev` healed both stuck charges: `{"checked":2,"recorded":2,"expired":0}`, commitments 1 and 2 `confirmed` with `paid_amount_cents = 15000`.
 
-## Phase 6: Public Demo, Jury Mode, and Hardening
+## Phase 6: Public Demo, Jury Mode, and Hardening [checkpoint: 7115d68]
 
 - [x] Task: Write failing tests for demo QR reuse, multiple payments against one charge, and the reset token [d421188]
 - [x] Task: Implement `GET /api/demo/qr` returning a fixed $0.01 QR with `expiration: 0`, created once and reused [5e3d0cb]
@@ -103,7 +103,8 @@ Reference: [spec.md](./spec.md)
 - [x] Task: Build the `/demo` page with the three zones, the jury console, and 2-second polling [14a44c0]
 - [x] Task: Add the live payment feed with timestamps and the paid animation [14a44c0]
 - [x] Task: Add the honest note explaining why the WhatsApp sandbox reaches a single phone [14a44c0]
-- [ ] Task: Conductor - User Manual Verification 'Phase 6: Public Demo and Jury Mode' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 6: Public Demo and Jury Mode' (Protocol in workflow.md) [7115d68]
+  - Verified locally against Neon dev. Console works; its UX polish is deferred at the user's request. Paying the demo QR end to end waits for the Phase 7 deploy.
 
 ## Phase 7: Legacy Route Removal and End-to-End
 
