@@ -20,7 +20,7 @@ import { DrizzleDemoRepository } from '../../repositories/drizzle/DrizzleDemoRep
 import { DrizzlePaymentRepository } from '../../repositories/drizzle/DrizzlePaymentRepository';
 import { drizzlePaymentsTransaction } from '../../repositories/drizzle/drizzlePaymentsTransaction';
 import { CommitmentsService } from '../commitments/service';
-import { PaymentsService } from '../payments/service';
+import { PaymentsService, type RefreshPaymentsResult } from '../payments/service';
 import { FakePeyClient } from '../pey';
 import { createConsoleAgent } from './console';
 import { DEMO_QR_AMOUNT_CENTS, DemoService } from './service';
@@ -40,7 +40,7 @@ describe('DemoService Integration Tests', () => {
   let commitmentsService: CommitmentsService;
   let pey: FakePeyClient;
   let paymentsService: PaymentsService;
-  let refresh: Mock<() => Promise<unknown>>;
+  let refresh: Mock<() => Promise<RefreshPaymentsResult>>;
   let clock: Date;
 
   beforeAll(async () => {

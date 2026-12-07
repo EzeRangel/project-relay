@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { formatWhen, toWallTime } from '../agent/dates';
 import type { CommitmentsService } from '../commitments/service';
 import { logEvent } from '../log';
@@ -6,7 +6,10 @@ import type { PaymentsService } from '../payments/service';
 import type { PeyClient } from '../pey/client';
 import type { Charge, IChargeRepository } from '../../repositories/interfaces/IChargeRepository';
 import type { Commitment } from '../../repositories/interfaces/ICommitmentRepository';
-import type { IDemoRepository } from '../../repositories/interfaces/IDemoRepository';
+import type {
+  DemoResetResult,
+  IDemoRepository,
+} from '../../repositories/interfaces/IDemoRepository';
 import type { OwnerAgent } from '../../services/WhatsAppService';
 import { CONSOLE_COMMANDS, type ConsoleCommandKey } from './console';
 import { maskPhones } from './mask';
@@ -76,6 +79,12 @@ export interface DemoState {
   summary: { collectedCents: number; pendingCents: number; avoidedNoShows: number };
 }
 
+export type ResetOutcome =
+  | ({ status: 'reset' } & DemoResetResult)
+  | { status: 'forbidden' }
+  /** No `DEMO_RESET_TOKEN` configured: nobody can reset. */
+  | { status: 'disabled' };
+
 /** Pey is polled at most this often, however many visitors are watching. */
 export const STATE_REFRESH_INTERVAL_MS = 10_000;
 
@@ -94,6 +103,8 @@ export interface DemoServiceDeps {
   commitments: CommitmentsService;
   payments: Pick<PaymentsService, 'refreshPendingPayments'>;
   timeZone: string;
+  /** `DEMO_RESET_TOKEN`. Without it, reset is disabled. */
+  resetToken?: string;
   /** The read-only agent from `createConsoleAgent`. */
   consoleAgent: OwnerAgent;
   now?: () => Date;
@@ -114,6 +125,7 @@ export class DemoService {
   private readonly commitments: CommitmentsService;
   private readonly payments: Pick<PaymentsService, 'refreshPendingPayments'>;
   private readonly timeZone: string;
+  private readonly resetToken: string;
   private readonly consoleAgent: OwnerAgent;
   private readonly now: () => Date;
   private qrInFlight: Promise<DemoQr> | null = null;
@@ -128,6 +140,7 @@ export class DemoService {
     this.commitments = deps.commitments;
     this.payments = deps.payments;
     this.timeZone = deps.timeZone;
+    this.resetToken = deps.resetToken ?? '';
     this.consoleAgent = deps.consoleAgent;
     this.now = deps.now ?? (() => new Date());
   }
@@ -192,6 +205,27 @@ export class DemoService {
         avoidedNoShows: summary.avoidedNoShows,
       },
     };
+  }
+
+  /**
+   * Clears the demo for a new rehearsal: commitments (with drafts, charges
+   * and payments), payments against the demo QR, and the owner conversation.
+   * The QR itself survives, so a printed or recorded QR stays payable.
+   */
+  async reset(token: string | null): Promise<ResetOutcome> {
+    if (!this.resetToken) {
+      return { status: 'disabled' };
+    }
+
+    if (!token || !sameSecret(token, this.resetToken)) {
+      logEvent('demo.reset.rejected');
+      return { status: 'forbidden' };
+    }
+
+    const result = await this.demo.reset(this.businessId, this.ownerPhone);
+    this.lastRefreshAt = null;
+    logEvent('demo.reset', { ...result });
+    return { status: 'reset', ...result };
   }
 
   /**
@@ -305,4 +339,10 @@ function toDemoQr(charge: {
     qrString: charge.qrString ?? '',
     qrImage: charge.qrImage,
   };
+}
+
+/** Constant-time comparison; hashing first makes the lengths equal. */
+function sameSecret(given: string, expected: string): boolean {
+  const digest = (value: string) => createHash('sha256').update(value).digest();
+  return timingSafeEqual(digest(given), digest(expected));
 }

@@ -87,6 +87,7 @@ async function buildDemoService(): Promise<DemoService> {
     commitments,
     payments,
     timeZone: business.timezone,
+    resetToken: env.DEMO_RESET_TOKEN,
     consoleAgent: createConsoleAgent({
       ownerPhone,
       commitments,
