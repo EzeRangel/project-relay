@@ -94,7 +94,7 @@ Reference: [spec.md](./spec.md)
 
 ## Phase 6: Public Demo, Jury Mode, and Hardening
 
-- [ ] Task: Write failing tests for demo QR reuse, multiple payments against one charge, and the reset token
+- [~] Task: Write failing tests for demo QR reuse, multiple payments against one charge, and the reset token
 - [ ] Task: Implement `GET /api/demo/qr` returning a fixed $0.01 QR with `expiration: 0`, created once and reused
 - [ ] Task: Implement `POST /api/demo/command` running the three canonical owner commands, rate limited
 - [ ] Task: Implement `GET /api/demo/state` returning commitments, the conversation, the charge timeline, and the payment feed
