@@ -100,9 +100,9 @@ Reference: [spec.md](./spec.md)
 - [x] Task: Implement `GET /api/demo/state` returning commitments, the conversation, the charge timeline, and the payment feed [a5928e4]
   - Calls `refreshPendingPayments()` with a 10-second cache, and only when a charge is `PENDING`.
 - [x] Task: Implement `POST /api/demo/reset` behind `DEMO_RESET_TOKEN` [5e2bffc]
-- [~] Task: Build the `/demo` page with the three zones, the jury console, and 2-second polling
-- [ ] Task: Add the live payment feed with timestamps and the paid animation
-- [ ] Task: Add the honest note explaining why the WhatsApp sandbox reaches a single phone
+- [x] Task: Build the `/demo` page with the three zones, the jury console, and 2-second polling [14a44c0]
+- [x] Task: Add the live payment feed with timestamps and the paid animation [14a44c0]
+- [x] Task: Add the honest note explaining why the WhatsApp sandbox reaches a single phone [14a44c0]
 - [ ] Task: Conductor - User Manual Verification 'Phase 6: Public Demo and Jury Mode' (Protocol in workflow.md)
 
 ## Phase 7: Legacy Route Removal and End-to-End
