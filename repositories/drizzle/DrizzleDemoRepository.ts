@@ -23,6 +23,15 @@ export class DrizzleDemoRepository implements IDemoRepository {
     this.db = dbClient;
   }
 
+  async listCommitments(businessId: number, limit: number) {
+    return await this.db
+      .select()
+      .from(commitments)
+      .where(eq(commitments.businessId, businessId))
+      .orderBy(desc(commitments.id))
+      .limit(limit);
+  }
+
   async listOwnerMessages(
     businessId: number,
     ownerPhone: string,

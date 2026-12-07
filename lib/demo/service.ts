@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
+import { formatWhen, toWallTime } from '../agent/dates';
+import type { CommitmentsService } from '../commitments/service';
 import { logEvent } from '../log';
+import type { PaymentsService } from '../payments/service';
 import type { PeyClient } from '../pey/client';
-import type { IChargeRepository } from '../../repositories/interfaces/IChargeRepository';
+import type { Charge, IChargeRepository } from '../../repositories/interfaces/IChargeRepository';
+import type { Commitment } from '../../repositories/interfaces/ICommitmentRepository';
+import type { IDemoRepository } from '../../repositories/interfaces/IDemoRepository';
 import type { OwnerAgent } from '../../services/WhatsAppService';
 import { CONSOLE_COMMANDS, type ConsoleCommandKey } from './console';
 import { maskPhones } from './mask';
@@ -28,12 +33,67 @@ export interface ConsoleResult {
   reply: string;
 }
 
+export interface DemoState {
+  generatedAt: string;
+  /** The owner's WhatsApp conversation, oldest first, phones masked. */
+  conversation: Array<{ id: number; from: 'owner' | 'relay'; text: string; at: string }>;
+  /** Newest first. No client phones: the page is public. */
+  commitments: Array<{
+    id: number;
+    clientName: string;
+    service: string;
+    /** Wall time in the business timezone, `YYYY-MM-DDTHH:mm` (ADR 0001). */
+    scheduledAt: string;
+    when: string;
+    totalCents: number;
+    depositCents: number;
+    paidCents: number;
+    status: Commitment['status'];
+  }>;
+  /** Newest first. */
+  charges: Array<{
+    id: number;
+    method: Charge['method'];
+    status: Charge['status'];
+    amountCents: number;
+    chargedAmountCents: number;
+    concept: string;
+    clientName: string | null;
+    createdAt: string;
+  }>;
+  /** Newest first. */
+  payments: Array<{
+    id: number;
+    amountCents: number;
+    datePaid: string;
+    source: 'webhook' | 'polling';
+    concept: string;
+    clientName: string | null;
+    /** Paid against the public QR rather than a client's charge. */
+    demoQr: boolean;
+  }>;
+  /** This week, as in "¿Cómo voy esta semana?". */
+  summary: { collectedCents: number; pendingCents: number; avoidedNoShows: number };
+}
+
+/** Pey is polled at most this often, however many visitors are watching. */
+export const STATE_REFRESH_INTERVAL_MS = 10_000;
+
+const CONVERSATION_LIMIT = 30;
+const COMMITMENT_LIMIT = 12;
+const CHARGE_LIMIT = 10;
+const PAYMENT_LIMIT = 20;
+
 export interface DemoServiceDeps {
   businessId: number;
   /** `DEMO_OWNER_PHONE`: the console speaks as the owner. */
   ownerPhone: string;
   pey: PeyClient;
   chargeRepository: IChargeRepository;
+  demoRepository: IDemoRepository;
+  commitments: CommitmentsService;
+  payments: Pick<PaymentsService, 'refreshPendingPayments'>;
+  timeZone: string;
   /** The read-only agent from `createConsoleAgent`. */
   consoleAgent: OwnerAgent;
   now?: () => Date;
@@ -50,17 +110,88 @@ export class DemoService {
   private readonly ownerPhone: string;
   private readonly pey: PeyClient;
   private readonly charges: IChargeRepository;
+  private readonly demo: IDemoRepository;
+  private readonly commitments: CommitmentsService;
+  private readonly payments: Pick<PaymentsService, 'refreshPendingPayments'>;
+  private readonly timeZone: string;
   private readonly consoleAgent: OwnerAgent;
   private readonly now: () => Date;
   private qrInFlight: Promise<DemoQr> | null = null;
+  private lastRefreshAt: number | null = null;
 
   constructor(deps: DemoServiceDeps) {
     this.businessId = deps.businessId;
     this.ownerPhone = deps.ownerPhone;
     this.pey = deps.pey;
     this.charges = deps.chargeRepository;
+    this.demo = deps.demoRepository;
+    this.commitments = deps.commitments;
+    this.payments = deps.payments;
+    this.timeZone = deps.timeZone;
     this.consoleAgent = deps.consoleAgent;
     this.now = deps.now ?? (() => new Date());
+  }
+
+  /**
+   * Everything the public page shows. Polls Pey first when a push is still
+   * pending, so a payment whose webhook was lost still reaches the panel.
+   */
+  async getState(): Promise<DemoState> {
+    const now = this.now();
+    await this.refreshIfDue(now);
+
+    const [messages, commitments, charges, payments, summary] = await Promise.all([
+      this.demo.listOwnerMessages(this.businessId, this.ownerPhone, CONVERSATION_LIMIT),
+      this.demo.listCommitments(this.businessId, COMMITMENT_LIMIT),
+      this.demo.listRecentCharges(this.businessId, CHARGE_LIMIT),
+      this.demo.listRecentPayments(this.businessId, PAYMENT_LIMIT),
+      this.commitments.weeklySummary(this.businessId, toWallTime(now, this.timeZone)),
+    ]);
+
+    return {
+      generatedAt: now.toISOString(),
+      conversation: messages.map((message) => ({
+        id: message.id,
+        from: message.senderType === 'customer' ? 'owner' : 'relay',
+        text: maskPhones(message.content),
+        at: message.createdAt.toISOString(),
+      })),
+      commitments: commitments.map((commitment) => ({
+        id: commitment.id,
+        clientName: commitment.clientName,
+        service: commitment.service,
+        scheduledAt: commitment.scheduledAt.toISOString().slice(0, 16),
+        when: formatWhen(commitment.scheduledAt),
+        totalCents: commitment.totalAmountCents,
+        depositCents: commitment.depositAmountCents,
+        paidCents: commitment.paidAmountCents,
+        status: commitment.status,
+      })),
+      charges: charges.map((charge) => ({
+        id: charge.id,
+        method: charge.method,
+        status: charge.status,
+        amountCents: charge.amountCents,
+        chargedAmountCents: charge.chargedAmountCents,
+        concept: charge.concept,
+        clientName: charge.clientName,
+        createdAt: charge.createdAt.toISOString(),
+      })),
+      payments: payments.map((payment) => ({
+        id: payment.id,
+        amountCents: payment.amountCents,
+        datePaid: payment.datePaid.toISOString(),
+        source: payment.source,
+        concept: payment.concept,
+        clientName: payment.clientName,
+        demoQr: payment.method === 'codi_qr' && payment.commitmentId === null,
+      })),
+      summary: {
+        collectedCents: summary.collectedCents,
+        pendingCents: summary.pendingCents,
+        avoidedNoShows: summary.avoidedNoShows,
+      },
+    };
   }
 
   /**
@@ -102,6 +233,36 @@ export class DemoService {
     }
 
     return this.qrInFlight;
+  }
+
+  /**
+   * At most once per interval per instance, and only when a push with a Pey
+   * transaction is pending: QR and link charges have nothing to poll. A
+   * failure is logged; the page still gets the state it can read.
+   */
+  private async refreshIfDue(now: Date): Promise<void> {
+    if (
+      this.lastRefreshAt !== null &&
+      now.getTime() - this.lastRefreshAt < STATE_REFRESH_INTERVAL_MS
+    ) {
+      return;
+    }
+
+    const pending = await this.charges.findPending();
+
+    if (!pending.some((charge) => charge.method === 'codi_pn' && charge.peyTransactionId)) {
+      return;
+    }
+
+    this.lastRefreshAt = now.getTime();
+
+    try {
+      await this.payments.refreshPendingPayments(now);
+    } catch (error) {
+      logEvent('demo.refresh.failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
   private async createDemoQr(): Promise<DemoQr> {

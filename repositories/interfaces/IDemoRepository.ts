@@ -1,4 +1,5 @@
 import type { Charge } from './IChargeRepository';
+import type { Commitment } from './ICommitmentRepository';
 import type { Message } from './IMessageRepository';
 import type { Payment } from './IPaymentRepository';
 
@@ -32,6 +33,8 @@ export interface DemoResetResult {
  * demo QR has no commitment, so charges without one belong to the demo.
  */
 export interface IDemoRepository {
+  /** Newest first. */
+  listCommitments(businessId: number, limit: number): Promise<Commitment[]>;
   /** The newest `limit` messages of the owner's conversations, oldest first. */
   listOwnerMessages(businessId: number, ownerPhone: string, limit: number): Promise<DemoMessageRow[]>;
   /** Newest first. */
