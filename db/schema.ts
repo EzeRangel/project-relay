@@ -195,6 +195,8 @@ export const charges = pgTable('charges', {
   concept: text('concept').notNull(),
   peyChargeId: text('pey_charge_id'), // codiId (push), id del QR o del link
   peyTransactionId: text('pey_transaction_id'), // Para conciliar el webhook de push
+  qrString: text('qr_string'), // Contenido del QR CoDi (solo `codi_qr`)
+  qrImage: text('qr_image'), // PNG en base64 que devuelve Pey (solo `codi_qr`)
   status: text('status', { enum: ['pending', 'paid', 'expired', 'failed'] })
     .default('pending')
     .notNull(),

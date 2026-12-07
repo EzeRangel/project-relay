@@ -39,7 +39,7 @@ describe('DemoService Integration Tests', () => {
   let paymentRepo: DrizzlePaymentRepository;
   let commitmentsService: CommitmentsService;
   let pey: FakePeyClient;
-  let payments: PaymentsService;
+  let paymentsService: PaymentsService;
   let refresh: Mock<() => Promise<unknown>>;
   let clock: Date;
 
@@ -74,7 +74,7 @@ describe('DemoService Integration Tests', () => {
 
     clock = new Date('2026-12-07T18:00:00Z');
     pey = new FakePeyClient();
-    payments = new PaymentsService({
+    paymentsService = new PaymentsService({
       pey,
       chargeRepository: chargeRepo,
       transaction: drizzlePaymentsTransaction(dbClient),
@@ -104,7 +104,7 @@ describe('DemoService Integration Tests', () => {
   }
 
   function qrPayment(codiQrId: string, transactionId: string) {
-    return payments.handleWebhook(`wh-${transactionId}`, {
+    return paymentsService.handleWebhook(`wh-${transactionId}`, {
       type: 'codi.qr.payment_received',
       transactionId,
       amountCents: DEMO_QR_AMOUNT_CENTS,
