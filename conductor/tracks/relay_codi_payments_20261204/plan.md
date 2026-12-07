@@ -108,8 +108,8 @@ Reference: [spec.md](./spec.md)
 
 ## Phase 7: Legacy Route Removal and End-to-End
 
-- [~] Task: Remove the old `/api/webhook` route and its test
-- [ ] Task: Run the full test suite and `npm run build`; fix any regressions
+- [x] Task: Remove the old `/api/webhook` route and its test [18f56f7]
+- [~] Task: Run the full test suite and `npm run build`; fix any regressions
 - [ ] Task: Execute an end-to-end rehearsal with `REHEARSAL=1`
 - [ ] Task: Execute one real end-to-end flow: push, approval, webhook, owner notification
 - [ ] Task: Configure all Vercel environment variables on a persistent database and repoint both webhooks
