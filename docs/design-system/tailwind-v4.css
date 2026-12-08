@@ -1,0 +1,39 @@
+/* Tailwind v4 — pegar en app/globals.css (reemplaza el bloque de colores/tema existente).
+   Asume relay-tokens.css copiado a app/relay-tokens.css. */
+@import "tailwindcss";
+@import "./relay-tokens.css";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-crema: var(--crema);
+  --color-surface: var(--surface-raised);
+  --color-line: var(--line);
+  --color-noche: var(--noche);
+  --color-ink-muted: var(--ink-muted);
+  --color-vino: var(--vino);
+  --color-on-vino: var(--on-vino);
+  --color-vino-text: var(--vino-text);
+  --color-arcilla: var(--arcilla);
+  --color-arcilla-soft: var(--arcilla-soft);
+  --color-arcilla-text: var(--arcilla-text);
+  --color-salvia: var(--salvia);
+  --color-salvia-soft: var(--salvia-soft);
+  --color-salvia-text: var(--salvia-text);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-coral-text: var(--coral-text);
+  --color-on-fill: var(--on-fill);
+  --color-focus: var(--focus-ring);
+
+  --font-display: var(--font-belanosima), "Inter", system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Reemplaza los radios por defecto de Tailwind a propósito */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  --shadow-card: var(--elevation-card);
+}
+/* Espaciado: usar la escala por defecto (p-1=4px, p-2=8px, p-3=12px, p-4=16px, p-6=24px, p-8=32px). */

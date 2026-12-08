@@ -1,0 +1,27 @@
+/* OPCIONAL — solo si el proyecto usa shadcn/ui (existe components.json).
+   Pegar DESPUÉS de relay-tokens.css y reemplazar los valores que shadcn generó en :root y .dark.
+   Como son var(), el tema oscuro se hereda solo. */
+:root, .dark, [data-theme="dark"] {
+  --background: var(--crema);
+  --foreground: var(--noche);
+  --card: var(--surface-raised);
+  --card-foreground: var(--noche);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--noche);
+  --primary: var(--vino);
+  --primary-foreground: var(--on-vino);
+  --secondary: var(--surface-raised);
+  --secondary-foreground: var(--noche);
+  --muted: var(--arcilla-soft);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--arcilla-soft);
+  --accent-foreground: var(--noche);
+  --destructive: var(--coral-text);
+  --destructive-foreground: var(--crema);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--focus-ring);
+  --radius: 12px;
+}
+/* shadcn v3 (tailwind.config con hsl(var(--x))): estos var() no funcionan dentro de hsl().
+   En ese caso reemplazar hsl(var(--x)) por var(--x) en tailwind.config.ts. */

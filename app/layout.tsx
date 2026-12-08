@@ -1,20 +1,14 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { belanosima, inter } from "./fonts";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "Relay",
-  description: "Anticipos por CoDi desde WhatsApp para negocios con citas.",
+  title: {
+    default: "Relay — Cobra el anticipo de tus citas desde WhatsApp",
+    template: "%s · Relay",
+  },
+  description:
+    "Tu cliente paga desde su app bancaria. Sin capturas ni transferencias falsas.",
 };
 
 export default function RootLayout({
@@ -25,9 +19,11 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${belanosima.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col bg-crema text-noche">
+        {children}
+      </body>
     </html>
   );
 }

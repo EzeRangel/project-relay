@@ -1,16 +1,21 @@
-import type { Metadata } from 'next';
-import { CONSOLE_COMMANDS } from '../../lib/demo/commands';
-import { DemoBoard } from './DemoBoard';
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { RelayLogo } from "@/components/RelayLogo";
+import { DemoBoard } from "@/components/demo/demo-board";
+import { Container } from "@/components/home/section";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { CONSOLE_CLIENT, CONSOLE_COMMANDS } from "@/lib/demo/commands";
 
 export const metadata: Metadata = {
-  title: 'Relay · Demo en vivo',
+  title: "Demo en vivo",
   description:
-    'Relay cobra anticipos por CoDi desde WhatsApp. Paga el QR de un centavo y mira cómo reacciona el panel.',
+    "Registra una cita como lo haría el negocio, paga un QR CoDi real de un centavo y mira cómo reacciona el panel.",
 };
 
 /**
- * The public demo. The shell is static; `DemoBoard` polls `/api/demo/state`
- * every two seconds and fetches the fixed QR once.
+ * La demo pública. La página es estática; `DemoBoard` consulta
+ * `/api/demo/state` cada dos segundos y pide el QR fijo una vez.
  */
 export default function DemoPage() {
   const commands = Object.entries(CONSOLE_COMMANDS).map(([key, command]) => ({
@@ -20,21 +25,36 @@ export default function DemoPage() {
   }));
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 py-8 sm:px-8">
-      <header className="flex flex-col gap-2">
-        <p className="text-sm font-semibold uppercase tracking-widest text-emerald-600">
-          Hackatón México 2026 · Pey
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Relay: anticipos por CoDi desde WhatsApp
-        </h1>
-        <p className="max-w-3xl text-lg text-zinc-600 dark:text-zinc-400">
-          La dueña de un salón le dicta la cita a Relay por WhatsApp. Relay calcula el anticipo, le pide
-          un «SÍ» y manda el cobro CoDi con la API de Pey. Cuando la clienta paga, el lugar queda apartado.
-        </p>
+    <>
+      <header className="border-b border-line">
+        <Container className="flex items-center justify-between gap-4 py-2.5">
+          <Link href="/" aria-label="Relay, inicio" className="rounded-sm">
+            <RelayLogo size={28} />
+          </Link>
+          <Link href="/" className={buttonVariants({ variant: "tertiary" })}>
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Volver al inicio
+          </Link>
+        </Container>
       </header>
 
-      <DemoBoard commands={commands} />
-    </main>
+      <main className="flex-1 py-12 sm:py-16">
+        <Container className="flex flex-col gap-12 sm:gap-16">
+          <div className="flex max-w-3xl flex-col items-start gap-4">
+            <p className="text-label uppercase text-vino-text">Demo en vivo</p>
+            <h1 className="text-display-l sm:text-[56px] sm:leading-[60px] sm:tracking-[-0.02em]">
+              Mira a Relay cobrar un anticipo.
+            </h1>
+            <p className="text-body-l text-ink-muted">
+              El negocio anota la cita por WhatsApp, confirma con un «SÍ» y tu
+              cliente paga desde su app bancaria. Aquí recorres ese flujo en
+              tres pasos, contra el backend real.
+            </p>
+          </div>
+
+          <DemoBoard commands={commands} consoleClient={CONSOLE_CLIENT} />
+        </Container>
+      </main>
+    </>
   );
 }
