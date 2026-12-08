@@ -1,0 +1,89 @@
+/* Relay — tokens de marca v0.1
+   Framework-agnóstico. Importar UNA vez desde app/globals.css.
+   Tema oscuro: clase .dark en <html> (next-themes, attribute="class") o data-theme="dark". */
+
+:root {
+  /* Superficies y texto */
+  --crema: #f5e9e2;          /* fondo de página */
+  --surface-raised: #fffaf7; /* tarjetas, burbujas, paneles */
+  --line: #e3cfc4;           /* bordes 1px (no texto) */
+  --noche: #0b0014;          /* texto principal (17:1) */
+  --ink-muted: #5c4a55;      /* texto secundario (6.9:1) */
+
+  /* Marca */
+  --vino: #773344;           /* botón principal, símbolo, bloques. Texto encima: --on-vino */
+  --on-vino: #f5e9e2;
+  --vino-text: #773344;      /* enlaces y texto de marca sobre crema */
+  --arcilla: #e3b5a4;        /* acento cálido, burbujas del negocio. Texto encima: #0b0014 fijo */
+
+  /* Estados de cobro: fondo -soft + texto -text */
+  --arcilla-soft: #f0d6cc;   --arcilla-text: #5b2533;  /* Pendiente / esperando aprobación */
+  --salvia: #87a878;         /* confirmación (relleno); nunca como texto sobre crema */
+  --salvia-soft: #dfe9d6;    --salvia-text: #3e5a33;   /* Pagado / lugar apartado */
+  --coral: #d44d5c;          /* SOLO vencido, rechazado, error */
+  --coral-soft: #f7dcdc;     --coral-text: #9b2a38;    /* Vencido / rechazado */
+
+  --focus-ring: #773344;
+  --on-fill: #0b0014;        /* texto sobre arcilla, salvia o coral, en ambos temas */
+
+  /* Radios */
+  --radius-sm: 6px;          /* estados, QR, campos pequeños */
+  --radius-md: 12px;         /* botones, tarjetas */
+  --radius-lg: 20px;         /* burbujas de chat, notificación CoDi */
+  --radius-pill: 999px;
+
+  /* Sombra: una sola en todo el sistema */
+  --elevation-card: 0 1px 2px rgba(11, 0, 20, 0.06), 0 8px 24px rgba(11, 0, 20, 0.08);
+
+  /* Espaciado (coincide con la escala por defecto de Tailwind: 1=4px … 8=32px) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
+
+  /* Familias: las variables --font-belanosima y --font-inter las crea next/font (fonts.ts) */
+  --font-display: var(--font-belanosima), "Inter", system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  color-scheme: light;
+}
+
+.dark, [data-theme="dark"] {
+  --crema: #0b0014;
+  --surface-raised: #1c1020;
+  --line: #34233a;
+  --noche: #f5e9e2;
+  --ink-muted: #b9a6ad;
+  --vino: #8c3d51;
+  --on-vino: #f5e9e2;
+  --vino-text: #e3b5a4;
+  --arcilla: #e3b5a4;
+  --arcilla-soft: #2c1a24;   --arcilla-text: #e3b5a4;
+  --salvia: #a9c79a;
+  --salvia-soft: #1f2b1b;    --salvia-text: #a9c79a;
+  --coral: #f08a95;
+  --coral-soft: #3a1520;     --coral-text: #f08a95;
+  --focus-ring: #e3b5a4;
+  --elevation-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+/* Base */
+body {
+  background: var(--crema);
+  color: var(--noche);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* Estilos de texto (usables con o sin Tailwind).
+   En `components` para que las utilidades de Tailwind puedan ajustarlos. */
+@layer components {
+  .text-display-xl { font-family: var(--font-display); font-size: 56px; line-height: 60px; font-weight: 700; letter-spacing: -0.02em; }
+  .text-display-l  { font-family: var(--font-display); font-size: 36px; line-height: 40px; font-weight: 700; letter-spacing: -0.015em; }
+  .text-title      { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.005em; }
+  .text-amount     { font-family: var(--font-display); font-size: 32px; line-height: 36px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .text-body-l     { font-family: var(--font-sans); font-size: 17px; line-height: 26px; font-weight: 400; }
+  .text-body       { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 400; }
+  .text-label      { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0.01em; }
+}
