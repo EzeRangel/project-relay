@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-type Status = "pending" | "paid" | "expired" | "rejected";
+type Status = "pending" | "paid" | "expired" | "rejected" | "neutral";
 
 const STATUS_STYLES: Record<Status, { className: string; label: string }> = {
   pending: {
@@ -19,6 +19,11 @@ const STATUS_STYLES: Record<Status, { className: string; label: string }> = {
   rejected: {
     className: "bg-coral-soft text-coral-text",
     label: "Rechazado",
+  },
+  /** Sin significado de cobro (por ejemplo, cancelada): ni salvia ni coral. */
+  neutral: {
+    className: "border border-line bg-crema text-ink-muted",
+    label: "Sin estado",
   },
 };
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { RelayLogo } from "@/components/RelayLogo";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { home } from "@/content/home";
@@ -14,13 +15,13 @@ export function SiteHeader() {
         </a>
         <nav aria-label="Principal" className="flex items-center gap-1">
           {links.map((link) => (
-            <a
+            <Link
               key={link.href}
               href={link.href}
               className="hidden h-11 items-center rounded-md px-3 text-body font-medium text-ink-muted hover:text-noche sm:inline-flex"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
           <a
             href={cta.href}

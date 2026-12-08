@@ -24,6 +24,7 @@ export const home = {
     links: [
       { label: "Cómo funciona", href: "#como-funciona" },
       { label: "Por dentro", href: "#por-dentro" },
+      { label: "Demo en vivo", href: "/demo" },
     ],
     cta: { label: "Escríbenos", href: "#contacto" },
   },

@@ -4,7 +4,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 
 interface PaymentRequestProps extends React.ComponentProps<"div"> {
   /** Negocio que cobra, como aparece en la solicitud. */
-  business: string;
+  business?: string;
   /** Monto con signo y dos decimales: `$150.00`. */
   amount: string;
   /** Concepto del cobro: servicio y hora. */
@@ -32,7 +32,7 @@ function PaymentRequest({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-label font-normal text-ink-muted">
-          Solicitud de cobro · {business}
+          Solicitud de cobro{business && ` · ${business}`}
         </p>
         <StatusBadge status="pending" />
       </div>
