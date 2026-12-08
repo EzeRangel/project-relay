@@ -24,7 +24,34 @@ The product is intentionally simple. It is **not** a complete scheduling platfor
 - Database: PostgreSQL
 - ORM: Drizzle ORM
 - Messaging: Kapso (WhatsApp)
+- UI: Tailwind CSS v4 + Vercel UI SDK (`@ui-sdk/react`)
+- Icons: lucide-react
 - Runtime: Node.js
+
+## UI & Design System
+
+The visual system is defined in `docs/DESIGN.md` (normative tokens) and installed in:
+
+- `app/relay-tokens.css` — CSS variables, dark theme, semantic text classes. Source of truth.
+- `app/globals.css` — import order, Tailwind theme mapping, focus and motion.
+- `app/fonts.ts` — Belanosima (display) + Inter (text) via `next/font`.
+- `components/RelayLogo.tsx` — logo; use `onDark` over vino or noche.
+- `components/ui/*` — Relay primitives: Button, Card, StatusBadge, ChatBubble, PaymentNotification, PaymentRequest.
+- `components/home/*` + `content/home.ts` — homepage sections and copy. Structure in `docs/HOME.md`; brand voice in `docs/design-system/BRANDBOOK.md`.
+- `app/design/page.tsx` — living reference at `/design`.
+
+Rules:
+
+- Use only design tokens (`bg-crema`, `text-noche`, `bg-surface`, `border-line`, `text-ink-muted`, `bg-vino`, `text-on-vino`, `bg-salvia`, `bg-coral`, etc.). Never raw Tailwind colors like `bg-white`, `text-gray-*`, `bg-emerald-*` or `bg-zinc-*`.
+- Vino once per screen. Text over vino is `text-on-vino`. Text over arcilla, salvia or coral fills is `text-on-fill`.
+- Salvia means paid only. Coral means expired, rejected or error only. Never decorative.
+- Never salvia or arcilla text over crema; use the `-text` variant over `-soft`.
+- Belanosima only for headings, card titles, amounts and the logo. Everything else is Inter.
+- Amounts always use `text-amount` and `$150.00` format.
+- No emoji, no gradients. Icons are lucide with 2px strokes.
+- Build interactive primitives on `@ui-sdk/react` (unstyled, accessible, per-entry imports). Style parts with Tailwind using `data-*` state variants. Keep `@ui-sdk/core/layer.css` as the first import in `globals.css`.
+- Only add shadcn/ui when UI SDK lacks a piece (for example charts or a data table). If added, apply `docs/design-system/shadcn-mapping.css` so shadcn inherits Relay tokens.
+- New shared UI belongs in `components/ui`; keep route files thin and composed from primitives.
 
 ## Development
 
