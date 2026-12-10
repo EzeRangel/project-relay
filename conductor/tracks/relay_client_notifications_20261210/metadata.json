@@ -1,0 +1,8 @@
+{
+  "track_id": "relay_client_notifications_20261210",
+  "type": "feature",
+  "status": "new",
+  "created_at": "2026-12-10T11:36:00-07:00",
+  "updated_at": "2026-12-10T11:36:00-07:00",
+  "description": "Notify the client on WhatsApp when a deposit or balance payment confirms or settles an appointment, and when an appointment is declared with no deposit"
+}
