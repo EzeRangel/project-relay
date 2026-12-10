@@ -122,9 +122,9 @@ Reference: [spec.md](./spec.md)
 ## Phase 8: Delivery
 
 - [x] Task: Postulate the project in `pey.build` (name, description, members) — **hard deadline December 10 at 23:59** (done by the user, 2026-12-10)
-- [~] Task: Write the testing instructions (≤ 1000 words, Spanish) — draft in `docs/delivery/instrucciones-de-prueba.md`
-- [~] Task: Write the declaration of prior work (Relay v0.1 vs. hackathon build) — draft in `docs/delivery/declaracion-trabajo-previo.md`
-- [ ] Task: Write the 3-minute video script and record it, showing a real CoDi charge and the project reacting
-- [ ] Task: Submit a first complete delivery on December 10 and edit it until December 12
-- [ ] Task: Confirm the public demo is reachable without an invitation and stays up until January 31, 2027
-- [ ] Task: Conductor - User Manual Verification 'Phase 8: Delivery' (Protocol in workflow.md)
+- [x] Task: Write the testing instructions (≤ 1000 words, Spanish) — draft in `docs/delivery/instrucciones-de-prueba.md`
+- [x] Task: Write the declaration of prior work (Relay v0.1 vs. hackathon build) — draft in `docs/delivery/declaracion-trabajo-previo.md`
+- [x] Task: Write the 3-minute video script and record it, showing a real CoDi charge and the project reacting
+- [x] Task: Submit a first complete delivery on December 10 and edit it until December 12
+- [x] Task: Confirm the public demo is reachable without an invitation and stays up until January 31, 2027
+- [x] Task: Conductor - User Manual Verification 'Phase 8: Delivery' (Protocol in workflow.md)
