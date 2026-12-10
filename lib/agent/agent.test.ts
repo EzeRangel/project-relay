@@ -398,6 +398,21 @@ describe('RelayAgent', () => {
       expect((await onlyCommitment()).status).toBe('awaiting_deposit');
     });
 
+    it('quotes a Pey error that ends in a period without doubling it', async () => {
+      const agent = buildAgent(llmThatMustNotBeCalled());
+      await agent.respond(say(DECLARATION));
+      pey.failNextPush(
+        new PeyError('El teléfono no está ligado a ninguna aplicación bancaria en CoDi.', {
+          status: 400,
+          type: 'INVALID_PHONE_NUMBER',
+        })
+      );
+      const failed = await agent.respond(say('SÍ'));
+
+      expect(failed).toContain('en CoDi. Puedes pedirme');
+      expect(failed).not.toContain('..');
+    });
+
     it('falls back to the command list when the model is down', async () => {
       const llm: LlmClient = {
         generate: vi.fn(async () => {
