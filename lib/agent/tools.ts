@@ -275,7 +275,7 @@ export class AgentTools {
         return `Link de pago del ${label} de ${commitment.clientName} (${formatPesos(link.charge.amountCents)}):\n${link.url}\nReenvíaselo; puede pagar con CoDi o con tarjeta.${demoNote(link.charge.amountCents, link.charge.chargedAmountCents)}`;
       } catch (error) {
         if (error instanceof PeyError) {
-          return `No pude crear el link de pago: ${error.message}.`;
+          return `No pude crear el link de pago: ${sentence(error.message)}`;
         }
         return chargeRefusal(error, commitment);
       }
@@ -386,7 +386,7 @@ export class AgentTools {
     } catch (error) {
       if (error instanceof PeyError) {
         logEvent('agent.charge.failed', { draftId: draft.id, type: error.type, requestId: error.requestId });
-        return `No pude mandar el cobro a ${commitment.clientName}: ${error.message}. Puedes pedirme que lo reintente o que le mande un link de pago.`;
+        return `No pude mandar el cobro a ${commitment.clientName}: ${sentence(error.message)} Puedes pedirme que lo reintente o que le mande un link de pago.`;
       }
       if (error instanceof ChargeError && error.code === 'DRAFT_NOT_CONFIRMED') {
         return `Ese cobro ya se había enviado.`;
@@ -415,6 +415,11 @@ export class AgentTools {
 }
 
 /** "Ana Gómez · Acrílicas · jue 10 dic, 5:00 pm · total $450 · anticipo $150 · 669 123 4567". */
+/** Pey's messages sometimes end in a period; quote them as one sentence. */
+function sentence(message: string): string {
+  return `${message.trim().replace(/[.\s]+$/u, '')}.`;
+}
+
 function summaryLine(commitment: Commitment): string {
   const deposit =
     commitment.depositAmountCents > 0
