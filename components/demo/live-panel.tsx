@@ -246,8 +246,9 @@ export function OwnerChat({
         ))}
       </div>
       <p className="text-label font-normal text-ink-muted">
-        El número de prueba de WhatsApp solo puede escribirle a un teléfono, el
-        del negocio. Por eso el paso 1 corre en esta página.
+        El número de prueba de WhatsApp solo escribe a teléfonos con una sesión
+        de prueba activa: el del negocio y el de la clienta de prueba. Por eso
+        el paso 1 corre en esta página.
       </p>
     </Card>
   );
