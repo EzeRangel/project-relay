@@ -18,7 +18,7 @@ Scope: the real WhatsApp flow only. No `/demo` UI or state changes beyond one fa
 
 > The notifier has no database dependency: it receives a commitment and an optional paid amount, composes the text, and sends through an injected messenger. The copy is plain: no emoji, no markdown.
 
-## Phase 2: Payments That Confirm or Settle
+## Phase 2: Payments That Confirm or Settle [checkpoint: f52875e]
 
 - [x] Task: Write failing integration tests in `lib/payments/service.test.ts` for a deposit that confirms, a balance that settles, a duplicate webhook, polling plus webhook, a second payment on an already-confirmed commitment, and a QR payment with no commitment [d6d90ba]
 - [x] Task: Add the optional `notifyClient` dependency and the client-notification intent to `PaymentRecordResult` in `lib/payments/service.ts` [d6d90ba]
