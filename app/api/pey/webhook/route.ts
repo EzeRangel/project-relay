@@ -93,6 +93,9 @@ async function buildService(): Promise<PaymentsService> {
   const { KapsoClient } = await import('../../../../lib/kapso/client');
   const { createPeyClient } = await import('../../../../lib/pey');
   const { PaymentsService } = await import('../../../../lib/payments/service');
+  const { createKapsoClientNotifier } = await import(
+    '../../../../lib/notifications/kapsoClientNotifier'
+  );
 
   const ownerPhone = env.DEMO_OWNER_PHONE ?? '';
   const messenger = ownerPhone
@@ -101,6 +104,9 @@ async function buildService(): Promise<PaymentsService> {
         phoneNumberId: env.KAPSO_PHONE_NUMBER_ID ?? '',
       })
     : null;
+  // Its own Kapso client with a 5 s timeout: the owner is told first, and a
+  // hung client send cannot hold Pey's delivery open.
+  const clientNotifier = createKapsoClientNotifier(env);
 
   return new PaymentsService({
     pey: createPeyClient(env),
@@ -111,6 +117,7 @@ async function buildService(): Promise<PaymentsService> {
           await messenger.sendText(ownerPhone, text);
         }
       : undefined,
+    notifyClient: clientNotifier?.notify,
   });
 }
 

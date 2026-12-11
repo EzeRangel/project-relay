@@ -39,6 +39,7 @@ async function buildDemoService(): Promise<DemoService> {
   );
   const { KapsoClient } = await import('../kapso/client');
   const { PaymentsService } = await import('../payments/service');
+  const { createKapsoClientNotifier } = await import('../notifications/kapsoClientNotifier');
   const { createPeyClient } = await import('../pey');
   const { CommitmentsService } = await import('../commitments/service');
   const { createConsoleAgent } = await import('./console');
@@ -63,7 +64,9 @@ async function buildDemoService(): Promise<DemoService> {
     phoneNumberId: env.KAPSO_PHONE_NUMBER_ID ?? '',
   });
   // Polling from the panel can discover a push payment before its webhook;
-  // the owner hears about it exactly as from the webhook.
+  // the owner and the client hear about it exactly as from the webhook.
+  // Without the client notifier here, the webhook would arrive as a
+  // duplicate and the client would never be told.
   const payments = new PaymentsService({
     pey,
     chargeRepository,
@@ -71,6 +74,7 @@ async function buildDemoService(): Promise<DemoService> {
     notifyOwner: async (text) => {
       await messenger.sendText(ownerPhone, text);
     },
+    notifyClient: createKapsoClientNotifier(env)?.notify,
   });
   const commitments = new CommitmentsService({
     commitmentRepository: new DrizzleCommitmentRepository(db),
@@ -88,6 +92,7 @@ async function buildDemoService(): Promise<DemoService> {
     payments,
     timeZone: business.timezone,
     resetToken: env.DEMO_RESET_TOKEN,
+    // The jury console gets no notifier and no hooks: it never messages a client.
     consoleAgent: createConsoleAgent({
       ownerPhone,
       commitments,
