@@ -18,6 +18,12 @@ import { drizzlePaymentsTransaction } from '../../repositories/drizzle/drizzlePa
 import { FakePeyClient } from '../pey';
 import { parsePeyWebhook, type PeyPaymentEvent } from '../pey/webhook';
 import captured from '../../test/fixtures/pey/codi.pn.payment_received.json';
+import { KapsoError } from '../kapso/client';
+import {
+  createClientNotifier,
+  type ClientConfirmation,
+  type ClientNotifyResult,
+} from '../notifications/clientNotifier';
 import { PaymentsService } from './service';
 
 neonTesting();
@@ -33,6 +39,7 @@ describe('PaymentsService Integration Tests', () => {
   let businessId: number;
   let pey: FakePeyClient;
   let notifyOwner: Mock<(text: string) => Promise<void>>;
+  let notifyClient: Mock<(input: ClientConfirmation) => Promise<ClientNotifyResult>>;
   let service: PaymentsService;
 
   beforeAll(async () => {
@@ -59,13 +66,20 @@ describe('PaymentsService Integration Tests', () => {
 
     pey = new FakePeyClient();
     notifyOwner = vi.fn(async () => undefined);
-    service = new PaymentsService({
+    notifyClient = vi.fn(async () => ({ status: 'sent', messageId: 'wamid.client' }) as const);
+    service = buildService();
+  });
+
+  function buildService(overrides: Partial<ConstructorParameters<typeof PaymentsService>[0]> = {}) {
+    return new PaymentsService({
       pey,
       chargeRepository: chargeRepo,
       transaction: drizzlePaymentsTransaction(dbClient),
       notifyOwner,
+      notifyClient,
+      ...overrides,
     });
-  });
+  }
 
   function newCommitment(overrides: Record<string, unknown> = {}) {
     return commitmentRepo.create({
@@ -278,5 +292,254 @@ describe('PaymentsService Integration Tests', () => {
     expect(json).not.toContain('clabe');
     expect(json).not.toContain('trackingKey');
     expect(json).not.toContain('[redacted 18 chars]');
+  });
+
+  describe('client payment confirmations', () => {
+    it('confirms a deposit to the client with the business amount, not the settled cent', async () => {
+      const commitment = await newCommitment();
+      await newPushCharge(commitment.id, 'txn-1');
+
+      const result = await service.handleWebhook('wh-1', pushEvent('txn-1', { amountCents: 1 }));
+
+      expect(notifyClient).toHaveBeenCalledTimes(1);
+      expect(notifyClient.mock.calls[0][0]).toMatchObject({
+        kind: 'deposit',
+        amountCents: 15000,
+        commitment: { id: commitment.id, clientName: 'Ana Gómez', clientPhone: CLIENT_PHONE },
+      });
+      expect(result).toMatchObject({
+        status: 'recorded',
+        clientConfirmation: { kind: 'deposit', amountCents: 15000 },
+      });
+    });
+
+    it('sends the client the real deposit text through the notifier', async () => {
+      vi.spyOn(console, 'log').mockImplementation(() => {});
+      const sendText = vi.fn(async () => ({ messageId: 'wamid.client' }));
+      service = buildService({ notifyClient: createClientNotifier({ sendText }).notify });
+      const commitment = await newCommitment();
+      await newPushCharge(commitment.id, 'txn-1');
+
+      await service.handleWebhook('wh-1', pushEvent('txn-1', { amountCents: 1 }));
+
+      expect(sendText).toHaveBeenCalledWith(
+        '526691234567',
+        'Hola Ana Gómez: recibimos tu anticipo de $150. Tu cita de Acrílicas quedó apartada para jue 10 dic, 5:00 pm. Te esperamos.'
+      );
+      vi.restoreAllMocks();
+    });
+
+    it('confirms a settled balance to the client', async () => {
+      const commitment = await newCommitment({ status: 'completed', paidAmountCents: 15000 });
+      await newPushCharge(commitment.id, 'txn-balance', {
+        amountCents: 30000,
+        concept: 'Saldo Acrilicas',
+      });
+
+      await service.handleWebhook('wh-balance', pushEvent('txn-balance'));
+
+      expect(await commitmentRepo.findById(commitment.id)).toMatchObject({ status: 'settled' });
+      expect(notifyClient).toHaveBeenCalledTimes(1);
+      expect(notifyClient.mock.calls[0][0]).toMatchObject({ kind: 'balance', amountCents: 30000 });
+    });
+
+    it('notifies the client once when the same webhook is delivered twice', async () => {
+      const commitment = await newCommitment();
+      await newPushCharge(commitment.id, 'txn-1');
+
+      await service.handleWebhook('wh-1', pushEvent('txn-1'));
+      await service.handleWebhook('wh-1', pushEvent('txn-1'));
+      await service.handleWebhook('wh-2', pushEvent('txn-1'));
+
+      expect(notifyClient).toHaveBeenCalledTimes(1);
+    });
+
+    it('notifies the client once when polling records first and the webhook arrives later', async () => {
+      const commitment = await newCommitment();
+      const push = await pey.createPushCharge({
+        amountCents: 1,
+        phoneNumber: CLIENT_PHONE,
+        concept: 'Anticipo Acrilicas',
+      });
+      await newPushCharge(commitment.id, push.transactionId);
+      pey.pay(push.transactionId, new Date('2026-12-05T04:29:02Z'));
+
+      await service.refreshPendingPayments();
+      await service.handleWebhook('wh-late', pushEvent(push.transactionId));
+
+      expect(notifyClient).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not notify the client when a payment leaves an already-confirmed commitment unchanged', async () => {
+      const commitment = await newCommitment({ status: 'confirmed', paidAmountCents: 15000 });
+      await newPushCharge(commitment.id, 'txn-extra', { amountCents: 5000 });
+
+      const result = await service.handleWebhook('wh-extra', pushEvent('txn-extra'));
+
+      expect(result).toMatchObject({ status: 'recorded', clientConfirmation: null });
+      expect(await commitmentRepo.findById(commitment.id)).toMatchObject({
+        status: 'confirmed',
+        paidAmountCents: 20000,
+      });
+      expect(notifyOwner).toHaveBeenCalledTimes(1);
+      expect(notifyClient).not.toHaveBeenCalled();
+    });
+
+    it('does not notify the client when a payment does not reach the deposit', async () => {
+      const commitment = await newCommitment();
+      await newPushCharge(commitment.id, 'txn-short', { amountCents: 5000 });
+
+      await service.handleWebhook('wh-short', pushEvent('txn-short'));
+
+      expect(await commitmentRepo.findById(commitment.id)).toMatchObject({ status: 'awaiting_deposit' });
+      expect(notifyClient).not.toHaveBeenCalled();
+    });
+
+    it('never notifies a client for a demo QR payment', async () => {
+      await chargeRepo.create({
+        commitmentId: null,
+        method: 'codi_qr',
+        amountCents: 1,
+        chargedAmountCents: 1,
+        concept: 'Demo Relay',
+        peyChargeId: 'qr-1',
+        status: 'pending',
+        expiresAt: null,
+      });
+
+      const result = await service.handleWebhook('wh-qr-1', {
+        type: 'codi.qr.payment_received',
+        transactionId: 'txn-qr-1',
+        amountCents: 1,
+        datePaid: new Date('2026-12-05T04:29:02Z'),
+        concept: 'Demo Relay',
+        codiQrId: 'qr-1',
+        payload: { type: 'codi.qr.payment_received' },
+      });
+
+      expect(result).toMatchObject({ status: 'recorded', clientConfirmation: null });
+      expect(notifyClient).not.toHaveBeenCalled();
+    });
+
+    it('works without a client notifier configured', async () => {
+      service = buildService({ notifyClient: undefined });
+      const commitment = await newCommitment();
+      await newPushCharge(commitment.id, 'txn-1');
+
+      const result = await service.handleWebhook('wh-1', pushEvent('txn-1'));
+
+      expect(result).toMatchObject({ status: 'recorded' });
+      expect(notifyOwner).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('client confirmation ordering and failures', () => {
+    it('sends the owner message before the client message', async () => {
+      const calls: string[] = [];
+      notifyOwner.mockImplementation(async () => {
+        calls.push('owner');
+      });
+      notifyClient.mockImplementation(async () => {
+        calls.push('client');
+        return { status: 'sent', messageId: null };
+      });
+      const commitment = await newCommitment();
+      await newPushCharge(commitment.id, 'txn-1');
+
+      await service.handleWebhook('wh-1', pushEvent('txn-1'));
+
+      expect(calls).toEqual(['owner', 'client']);
+    });
+
+    it('still confirms to the client when the owner send fails', async () => {
+      vi.spyOn(console, 'log').mockImplementation(() => {});
+      notifyOwner.mockRejectedValueOnce(new Error('owner down'));
+      const commitment = await newCommitment();
+      await newPushCharge(commitment.id, 'txn-1');
+
+      await service.handleWebhook('wh-1', pushEvent('txn-1'));
+
+      expect(notifyClient).toHaveBeenCalledTimes(1);
+      vi.restoreAllMocks();
+    });
+
+    it('keeps the payment, charge and commitment when the client send fails, and warns the owner separately', async () => {
+      notifyClient.mockResolvedValueOnce({ status: 'failed', error: 'send_failed', httpStatus: 400, code: 131047 });
+      const commitment = await newCommitment();
+      const charge = await newPushCharge(commitment.id, 'txn-1');
+
+      const result = await service.handleWebhook('wh-1', pushEvent('txn-1'));
+
+      expect(result).toMatchObject({ status: 'recorded' });
+      expect(await paymentRepo.findByChargeId(charge.id)).toHaveLength(1);
+      expect((await chargeRepo.findById(charge.id))?.status).toBe('paid');
+      expect(await commitmentRepo.findById(commitment.id)).toMatchObject({
+        status: 'confirmed',
+        paidAmountCents: 15000,
+      });
+      expect(notifyOwner.mock.calls.map(([text]) => text)).toEqual([
+        '✅ Ana Gómez pagó $150. Lugar apartado para jue 10 dic, 5:00 pm. Folio 12345678901234567890.',
+        'No pude avisarle a Ana Gómez por WhatsApp.',
+      ]);
+    });
+
+    it('warns the owner about an invalid client phone', async () => {
+      notifyClient.mockResolvedValueOnce({ status: 'failed', error: 'invalid_phone' });
+      const commitment = await newCommitment();
+      await newPushCharge(commitment.id, 'txn-1');
+
+      await service.handleWebhook('wh-1', pushEvent('txn-1'));
+
+      expect(notifyOwner).toHaveBeenLastCalledWith(
+        'No tengo un teléfono válido de Ana Gómez, no pude avisarle.'
+      );
+    });
+
+    it('treats a throwing client notifier as a failure without breaking the payment', async () => {
+      vi.spyOn(console, 'log').mockImplementation(() => {});
+      notifyClient.mockRejectedValueOnce(new Error('unexpected'));
+      const commitment = await newCommitment();
+      await newPushCharge(commitment.id, 'txn-1');
+
+      const result = await service.handleWebhook('wh-1', pushEvent('txn-1'));
+
+      expect(result).toMatchObject({ status: 'recorded' });
+      expect(notifyOwner).toHaveBeenLastCalledWith('No pude avisarle a Ana Gómez por WhatsApp.');
+      vi.restoreAllMocks();
+    });
+
+    it('logs only status and code for a failed client send, never the raw provider body', async () => {
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      const sendText = vi.fn(async () => {
+        throw new KapsoError(
+          '(#131047) Re-engagement message to 526691234567: more than 24 hours have passed',
+          400,
+          131047
+        );
+      });
+      service = buildService({ notifyClient: createClientNotifier({ sendText }).notify });
+      const commitment = await newCommitment();
+      await newPushCharge(commitment.id, 'txn-1');
+
+      await service.handleWebhook('wh-1', pushEvent('txn-1'));
+
+      const lines = log.mock.calls.map(([line]) => String(line));
+      const failed = lines
+        .map((line) => JSON.parse(line) as Record<string, unknown>)
+        .find((entry) => entry.event === 'client.notify.failed');
+
+      expect(failed).toMatchObject({
+        kind: 'deposit',
+        commitmentId: commitment.id,
+        error: 'send_failed',
+        httpStatus: 400,
+        code: 131047,
+      });
+      const output = lines.join('\n');
+      expect(output).not.toContain('6691234567');
+      expect(output).not.toContain('Re-engagement');
+      expect(output).not.toContain('anticipo de');
+      vi.restoreAllMocks();
+    });
   });
 });
