@@ -31,7 +31,7 @@ Scope: the real WhatsApp flow only. No `/demo` UI or state changes beyond one fa
 
 > Amounts come from `charge.amountCents`, not from the settled cents: in demo mode the transfer is `$0.01` while the client message must state the real deposit or balance.
 
-## Phase 3: Declarations Without a Deposit
+## Phase 3: Declarations Without a Deposit [checkpoint: 85fce4d]
 
 - [x] Task: Write failing tests in `lib/agent/agent.test.ts` for a zero-deposit declaration that registers a client notice and for a deposit declaration that does not [ec143f8]
 - [x] Task: Write a failing test proving a failed notification sends the warning after the owner reply [ec143f8]
