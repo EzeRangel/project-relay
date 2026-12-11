@@ -158,6 +158,10 @@ export class WhatsAppService {
 
     if (!reply) {
       this.log('whatsapp.reply.skipped', { phoneTag: tag, messageId: message.messageId });
+      if (notices.length > 0) {
+        // No reply means the owner heard nothing; the client must not hear first.
+        this.log('client.notify.skipped', { reason: 'empty_reply', count: notices.length });
+      }
       return { status: 'replied', reply };
     }
 
@@ -177,15 +181,21 @@ export class WhatsAppService {
     }
 
     if (sentMessageId) {
-      const storedReply = await this.messageRepository.findByWhatsappMessageId(sentMessageId);
+      // The reply is already delivered; storing it is history only. A failure
+      // here must not skip the notices or turn the webhook into a 500.
+      try {
+        const storedReply = await this.messageRepository.findByWhatsappMessageId(sentMessageId);
 
-      if (!storedReply) {
-        await this.messageRepository.create({
-          conversationId: conversation.id,
-          senderType: 'bot',
-          content: reply,
-          whatsappMessageId: sentMessageId,
-        });
+        if (!storedReply) {
+          await this.messageRepository.create({
+            conversationId: conversation.id,
+            senderType: 'bot',
+            content: reply,
+            whatsappMessageId: sentMessageId,
+          });
+        }
+      } catch (error) {
+        this.log('whatsapp.reply.store_failed', { phoneTag: tag, error: errorMessage(error) });
       }
     }
 

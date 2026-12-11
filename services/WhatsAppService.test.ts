@@ -184,7 +184,9 @@ describe('WhatsAppService Integration Tests', () => {
     let calls: string[];
     let notifyClient: Mock<(input: ClientConfirmation) => Promise<ClientNotifyResult>>;
 
-    function buildWithNotifier() {
+    function buildWithNotifier(
+      overrides: Partial<ConstructorParameters<typeof WhatsAppService>[0]> = {}
+    ) {
       return new WhatsAppService({
         businessId,
         ownerPhone: OWNER_PHONE,
@@ -195,6 +197,7 @@ describe('WhatsAppService Integration Tests', () => {
         agent,
         notifyClient,
         log: () => {},
+        ...overrides,
       });
     }
 
@@ -272,6 +275,40 @@ describe('WhatsAppService Integration Tests', () => {
 
       expect(result).toMatchObject({ status: 'reply_failed' });
       expect(notifyClient).not.toHaveBeenCalled();
+    });
+
+    it('skips and logs the notice when the agent returns an empty reply', async () => {
+      const log = vi.fn();
+      agent.respond.mockImplementation(async (_input, hooks) => {
+        hooks?.onClientNotice?.(notice);
+        return '';
+      });
+
+      const result = await buildWithNotifier({ log }).handleInbound(inbound());
+
+      expect(result).toMatchObject({ status: 'replied', reply: '' });
+      expect(notifyClient).not.toHaveBeenCalled();
+      expect(messenger.sendText).not.toHaveBeenCalled();
+      expect(log).toHaveBeenCalledWith('client.notify.skipped', { reason: 'empty_reply', count: 1 });
+    });
+
+    it('still sends the notice when storing the owner reply fails', async () => {
+      const log = vi.fn();
+      const messageRepository = new DrizzleMessageRepository(dbClient);
+      const create = messageRepository.create.bind(messageRepository);
+      vi.spyOn(messageRepository, 'create').mockImplementation(async (input) => {
+        if (input.senderType === 'bot') throw new Error('db down');
+        return create(input);
+      });
+
+      const result = await buildWithNotifier({ log, messageRepository }).handleInbound(inbound());
+
+      expect(result).toMatchObject({ status: 'replied' });
+      expect(calls).toEqual(['owner:Anoté: Lucía Pérez. La cita queda apartada.', 'client']);
+      expect(log).toHaveBeenCalledWith(
+        'whatsapp.reply.store_failed',
+        expect.objectContaining({ error: 'db down' })
+      );
     });
 
     it('sends nothing to the client when no notice was registered', async () => {
