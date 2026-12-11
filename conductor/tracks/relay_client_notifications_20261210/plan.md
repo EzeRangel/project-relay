@@ -46,7 +46,7 @@ Scope: the real WhatsApp flow only. No `/demo` UI or state changes beyond one fa
 
 > The declaration is already persisted when the notice runs. The owner's reply is already sent, so a slow or failed client send never delays it. A failed send never undoes the commitment.
 
-## Phase 4: Wiring, Timeout, and Copy Corrections
+## Phase 4: Wiring, Timeout, and Copy Corrections [checkpoint: 6d1ae31]
 
 - [x] Task: Add a failing route/service test asserting the notifier is optional and absent configuration does not break service construction [883b7f1]
 - [x] Task: Build a dedicated `ClientNotifier` with a `KapsoClient` at `timeoutMs: 5_000` and wire it into `app/api/pey/webhook/route.ts` [883b7f1]
