@@ -20,12 +20,14 @@ Scope: the real WhatsApp flow only. No `/demo` UI or state changes beyond one fa
 
 ## Phase 2: Payments That Confirm or Settle
 
-- [ ] Task: Write failing integration tests in `lib/payments/service.test.ts` for a deposit that confirms, a balance that settles, a duplicate webhook, polling plus webhook, a second payment on an already-confirmed commitment, and a QR payment with no commitment
-- [ ] Task: Add the optional `notifyClient` dependency and the client-notification intent to `PaymentRecordResult` in `lib/payments/service.ts`
-- [ ] Task: Restructure `notify` to send the owner message first, the client confirmation second, and the warning third when the client send fails
-- [ ] Task: Add tests proving the owner message arrives before the client message, and that a failed client send does not change the payment, charge, or commitment
-- [ ] Task: Add a test proving the failure log records only status/code and never the raw provider body
-- [ ] Task: Conductor - User Manual Verification 'Phase 2: Payments That Confirm or Settle' (Protocol in workflow.md)
+- [x] Task: Write failing integration tests in `lib/payments/service.test.ts` for a deposit that confirms, a balance that settles, a duplicate webhook, polling plus webhook, a second payment on an already-confirmed commitment, and a QR payment with no commitment [d6d90ba]
+- [x] Task: Add the optional `notifyClient` dependency and the client-notification intent to `PaymentRecordResult` in `lib/payments/service.ts` [d6d90ba]
+- [x] Task: Restructure `notify` to send the owner message first, the client confirmation second, and the warning third when the client send fails [d6d90ba]
+- [x] Task: Add tests proving the owner message arrives before the client message, and that a failed client send does not change the payment, charge, or commitment [d6d90ba]
+- [x] Task: Add a test proving the failure log records only status/code and never the raw provider body [d6d90ba]
+- [x] Task: Conductor - User Manual Verification 'Phase 2: Payments That Confirm or Settle' (Protocol in workflow.md)
+
+> Implementation note (Dec 11): `notifyClient` is a function dependency, like `notifyOwner` (`(input) => Promise<ClientNotifyResult>`); wiring passes `notifier.notify`. The intent is `clientConfirmation` on the `recorded` result. An injected notifier that throws is treated as `send_failed` and its error is not logged.
 
 > Amounts come from `charge.amountCents`, not from the settled cents: in demo mode the transfer is `$0.01` while the client message must state the real deposit or balance.
 
