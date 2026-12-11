@@ -114,6 +114,9 @@ async function buildService(): Promise<WhatsAppService> {
   const { ChargesService } = await import('../../../../lib/charges/service');
   const { CommitmentsService } = await import('../../../../lib/commitments/service');
   const { PaymentsService } = await import('../../../../lib/payments/service');
+  const { createKapsoClientNotifier } = await import(
+    '../../../../lib/notifications/kapsoClientNotifier'
+  );
   const { GeminiClient } = await import('../../../../lib/agent/llm');
   const { RelayAgent } = await import('../../../../lib/agent/agent');
   const { WhatsAppService } = await import('../../../../services/WhatsAppService');
@@ -136,6 +139,9 @@ async function buildService(): Promise<WhatsAppService> {
     apiKey: env.KAPSO_API_KEY ?? '',
     phoneNumberId: env.KAPSO_PHONE_NUMBER_ID ?? '',
   });
+  // Client confirmations: a separate Kapso client with a 5 s timeout, used
+  // only after the owner's message is out.
+  const clientNotifier = createKapsoClientNotifier(env);
 
   const charges = new ChargesService({
     ownerPhone,
@@ -156,6 +162,7 @@ async function buildService(): Promise<WhatsAppService> {
     notifyOwner: async (text) => {
       await messenger.sendText(ownerPhone, text);
     },
+    notifyClient: clientNotifier?.notify,
   });
 
   const commitments = new CommitmentsService({
@@ -176,6 +183,7 @@ async function buildService(): Promise<WhatsAppService> {
     customerRepository: new DrizzleCustomerRepository(db),
     messageRepository,
     messenger,
+    notifyClient: clientNotifier?.notify,
     agent: new RelayAgent({
       ownerPhone,
       llm,

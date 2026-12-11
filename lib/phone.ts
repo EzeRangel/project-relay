@@ -28,3 +28,30 @@ export function samePhone(a: string, b: string): boolean {
 export function toWhatsAppRecipient(value: string): string {
   return digitsOnly(value);
 }
+
+/**
+ * A Mexican mobile as the ten digits CoDi needs, dropping `52` or `521`.
+ * Returns null for anything that is not a ten-digit number.
+ */
+export function toTenDigitPhone(value: string): string | null {
+  const digits = digitsOnly(value);
+
+  if (digits.length === 10) return digits;
+  if (digits.length === 12 && digits.startsWith('52')) return digits.slice(2);
+  if (digits.length === 13 && digits.startsWith('521')) return digits.slice(3);
+
+  return null;
+}
+
+/**
+ * The Kapso destination for a Mexican mobile: `52` + ten digits.
+ *
+ * Accepts the stored national form, an international `52…` value, or the
+ * legacy `521…` form, whose extra `1` is dropped. Returns null for anything
+ * else and never guesses a country code. Nothing is persisted with `52`:
+ * the country code is a channel concern.
+ */
+export function toMxInternational(value: string): string | null {
+  const national = toTenDigitPhone(value);
+  return national ? `52${national}` : null;
+}

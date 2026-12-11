@@ -7,8 +7,9 @@
  * runs without real money or messages:
  *
  * declare → SÍ → push → payer approves → Pey webhook → owner notified →
- * "Cóbrale el resto" → SÍ → push → paid (found by polling) → settled →
- * weekly summary → demo QR paid → panel.
+ * client confirmed → "Cóbrale el resto" → SÍ → push → paid (found by
+ * polling) → settled → client confirmed → weekly summary → zero-deposit
+ * declaration → client told it is set → demo QR paid → panel.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
@@ -24,6 +25,11 @@ const OWNER_PHONE = '526674794283';
 const CLIENT = 'Renata Ortiz';
 
 const sent: string[] = [];
+/** The `to` of each outbound WhatsApp, aligned with `sent`. */
+const recipients: string[] = [];
+const CLIENT_DESTINATION = '526691234567';
+const NO_DEPOSIT_CLIENT = 'Lucía Pérez';
+const NO_DEPOSIT_DESTINATION = '526697654321';
 let sequence = 0;
 
 const originalEnv = { ...process.env };
@@ -47,8 +53,12 @@ beforeAll(() => {
     const url = String(input instanceof Request ? input.url : input);
 
     if (url.includes('kapso.ai')) {
-      const body = JSON.parse(String(init?.body ?? '{}')) as { text?: { body?: string } };
+      const body = JSON.parse(String(init?.body ?? '{}')) as {
+        to?: string;
+        text?: { body?: string };
+      };
       sent.push(body.text?.body ?? '');
+      recipients.push(body.to ?? '');
       return Response.json({ messages: [{ id: `wamid.rehearsal.${sent.length}` }] });
     }
 
@@ -166,7 +176,16 @@ describe('End-to-end rehearsal (REHEARSAL=1)', { timeout: 120_000 }, () => {
       concept: 'Anticipo Acrilicas',
     });
     expect(recorded).toEqual({ received: true, status: 'recorded' });
-    expect(sent.at(-1)).toMatch(new RegExp(`✅ ${CLIENT} pagó \\$150\\. Lugar apartado`));
+    // The owner first, then the client, with the real anticipo (not $0.01).
+    expect(sent.at(-2)).toMatch(new RegExp(`✅ ${CLIENT} pagó \\$150\\. Lugar apartado`));
+    expect(recipients.at(-2)).toBe(OWNER_PHONE);
+    // "El jueves" depends on the real clock, so the date is matched loosely.
+    expect(sent.at(-1)).toMatch(
+      new RegExp(
+        `^Hola ${CLIENT}: recibimos tu anticipo de \\$150\\. Tu cita de Acrílicas quedó apartada para jue \\d{1,2} \\w{3}, 5:00 pm\\. Te esperamos\\.$`
+      )
+    );
+    expect(recipients.at(-1)).toBe(CLIENT_DESTINATION);
 
     // Pey retrying the same transaction (new delivery id) changes nothing.
     const again = await peyWebhook({
@@ -178,6 +197,7 @@ describe('End-to-end rehearsal (REHEARSAL=1)', { timeout: 120_000 }, () => {
     });
     expect(again.status).toBe('duplicate');
     expect(sent.filter((text) => text.startsWith('✅'))).toHaveLength(1);
+    expect(recipients.filter((to) => to === CLIENT_DESTINATION)).toHaveLength(1);
 
     // 4. Balance: computed in code, again behind a SÍ.
     const balance = await owner(`Cóbrale el resto a ${CLIENT}`);
@@ -191,13 +211,41 @@ describe('End-to-end rehearsal (REHEARSAL=1)', { timeout: 120_000 }, () => {
     const state = await demoState();
     const card = state.commitments.find((c: { clientName: string }) => c.clientName === CLIENT);
     expect(card).toMatchObject({ status: 'settled', paidCents: 45000, totalCents: 45000 });
-    expect(sent.at(-1)).toContain('Saldo liquidado');
+    // The demo factory is wired too: polling confirms the balance to the client.
+    expect(sent.at(-2)).toContain('Saldo liquidado');
+    expect(sent.at(-1)).toMatch(
+      new RegExp(
+        `^Hola ${CLIENT}: recibimos tu pago de \\$300\\. Tu cita de Acrílicas del jue \\d{1,2} \\w{3}, 5:00 pm quedó liquidada\\. Gracias\\.$`
+      )
+    );
+    expect(recipients.at(-1)).toBe(CLIENT_DESTINATION);
+    expect(recipients.filter((to) => to === CLIENT_DESTINATION)).toHaveLength(2);
 
     // 6. Weekly summary.
     const summary = await owner('¿Cómo voy esta semana?');
     expect(summary.reply).toContain('Cobrado');
 
-    // 7. A visitor pays the demo QR; the panel shows it.
+    // 7. A zero-deposit declaration: no charge, the owner reply first, then
+    // the client hears her appointment is set, through the real RelayAgent.
+    const pushesBefore = pey().calls.filter((call) => call.method === 'createPushCharge').length;
+    const sentBefore = sent.length;
+    const noDeposit = await owner(
+      `${NO_DEPOSIT_CLIENT}, pedicure mañana a las 11, son 300, sin anticipo, cel 669 765 4321`
+    );
+    expect(noDeposit.reply).toContain('La cita queda apartada.');
+    expect(pey().calls.filter((call) => call.method === 'createPushCharge')).toHaveLength(pushesBefore);
+    expect(sent.slice(sentBefore)).toHaveLength(2);
+    expect(recipients.at(-2)).toBe(OWNER_PHONE);
+    expect(sent.at(-2)).toContain('La cita queda apartada.');
+    expect(sent.at(-1)).toMatch(
+      new RegExp(
+        `^Hola ${NO_DEPOSIT_CLIENT}: tu cita de Pedicure quedó apartada para \\S+ \\d{1,2} \\S+, 11:00 am\\. Te esperamos\\.$`
+      )
+    );
+    expect(recipients.at(-1)).toBe(NO_DEPOSIT_DESTINATION);
+    expect(recipients.filter((to) => to === NO_DEPOSIT_DESTINATION)).toHaveLength(1);
+
+    // 8. A visitor pays the demo QR; the panel shows it.
     const { GET: getQr } = await import('../../app/api/demo/qr/route');
     const qr = await (await getQr()).json();
     expect(qr.amountCents).toBe(1);
@@ -219,5 +267,6 @@ describe('End-to-end rehearsal (REHEARSAL=1)', { timeout: 120_000 }, () => {
     const panel = await demoState();
     expect(panel.payments[0]).toMatchObject({ amountCents: 1, demoQr: true });
     expect(JSON.stringify(panel)).not.toContain('6691234567');
+    expect(JSON.stringify(panel)).not.toContain('6697654321');
   });
 });

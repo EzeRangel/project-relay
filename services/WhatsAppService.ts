@@ -4,6 +4,11 @@ import type { IMessageRepository } from '../repositories/interfaces/IMessageRepo
 import type { KapsoInboundMessage } from '../lib/kapso/webhook';
 import { samePhone } from '../lib/phone';
 import { logEvent, phoneTag } from '../lib/log';
+import {
+  ownerWarning,
+  type ClientConfirmation,
+  type ClientNotifyResult,
+} from '../lib/notifications/clientNotifier';
 
 /** One inbound owner message, as the agent needs it. */
 export interface OwnerAgentInput {
@@ -17,9 +22,19 @@ export interface OwnerAgentInput {
   conversationId: number;
 }
 
+/**
+ * Optional callbacks for one turn. The agent registers what should happen
+ * after its reply instead of doing it itself, so the owner always hears
+ * first.
+ */
+export interface OwnerAgentHooks {
+  /** A client confirmation to send once the owner's reply is out. */
+  onClientNotice?: (notice: ClientConfirmation) => void;
+}
+
 /** Turns an owner message into the reply to send back. An empty reply sends nothing. */
 export interface OwnerAgent {
-  respond(input: OwnerAgentInput): Promise<string>;
+  respond(input: OwnerAgentInput, hooks?: OwnerAgentHooks): Promise<string>;
 }
 
 /** The outbound half of the messaging provider. */
@@ -38,6 +53,11 @@ export interface WhatsAppServiceDeps {
   messageRepository: IMessageRepository;
   messenger: MessageSender;
   agent: OwnerAgent;
+  /**
+   * Sends a client confirmation the agent registered. Without it the agent
+   * gets no hooks and no client is ever messaged.
+   */
+  notifyClient?: (input: ClientConfirmation) => Promise<ClientNotifyResult>;
   log?: LogFn;
 }
 
@@ -64,6 +84,7 @@ export class WhatsAppService {
   private readonly messageRepository: IMessageRepository;
   private readonly messenger: MessageSender;
   private readonly agent: OwnerAgent;
+  private readonly notifyClient?: (input: ClientConfirmation) => Promise<ClientNotifyResult>;
   private readonly log: LogFn;
 
   constructor(deps: WhatsAppServiceDeps) {
@@ -74,6 +95,7 @@ export class WhatsAppService {
     this.messageRepository = deps.messageRepository;
     this.messenger = deps.messenger;
     this.agent = deps.agent;
+    this.notifyClient = deps.notifyClient;
     this.log = deps.log ?? logEvent;
   }
 
@@ -111,16 +133,23 @@ export class WhatsAppService {
 
     let reply: string;
     let degraded = false;
+    const notices: ClientConfirmation[] = [];
+    const hooks: OwnerAgentHooks | undefined = this.notifyClient
+      ? { onClientNotice: (notice) => notices.push(notice) }
+      : undefined;
 
     try {
-      reply = await this.agent.respond({
-        businessId: this.businessId,
-        phone: message.from,
-        text: message.text,
-        messageId: message.messageId,
-        receivedAt: stored.createdAt,
-        conversationId: conversation.id,
-      });
+      reply = await this.agent.respond(
+        {
+          businessId: this.businessId,
+          phone: message.from,
+          text: message.text,
+          messageId: message.messageId,
+          receivedAt: stored.createdAt,
+          conversationId: conversation.id,
+        },
+        hooks
+      );
     } catch (error) {
       degraded = true;
       this.log('whatsapp.agent.failed', { phoneTag: tag, error: errorMessage(error) });
@@ -129,6 +158,10 @@ export class WhatsAppService {
 
     if (!reply) {
       this.log('whatsapp.reply.skipped', { phoneTag: tag, messageId: message.messageId });
+      if (notices.length > 0) {
+        // No reply means the owner heard nothing; the client must not hear first.
+        this.log('client.notify.skipped', { reason: 'empty_reply', count: notices.length });
+      }
       return { status: 'replied', reply };
     }
 
@@ -139,19 +172,30 @@ export class WhatsAppService {
       sentMessageId = sent.messageId;
     } catch (error) {
       this.log('whatsapp.reply.failed', { phoneTag: tag, error: errorMessage(error) });
+      if (notices.length > 0) {
+        // The owner has not heard about the appointment; the client must not
+        // hear first. A Kapso retry is deduped, so this notice is dropped.
+        this.log('client.notify.skipped', { reason: 'owner_reply_failed', count: notices.length });
+      }
       return { status: 'reply_failed', error: errorMessage(error) };
     }
 
     if (sentMessageId) {
-      const storedReply = await this.messageRepository.findByWhatsappMessageId(sentMessageId);
+      // The reply is already delivered; storing it is history only. A failure
+      // here must not skip the notices or turn the webhook into a 500.
+      try {
+        const storedReply = await this.messageRepository.findByWhatsappMessageId(sentMessageId);
 
-      if (!storedReply) {
-        await this.messageRepository.create({
-          conversationId: conversation.id,
-          senderType: 'bot',
-          content: reply,
-          whatsappMessageId: sentMessageId,
-        });
+        if (!storedReply) {
+          await this.messageRepository.create({
+            conversationId: conversation.id,
+            senderType: 'bot',
+            content: reply,
+            whatsappMessageId: sentMessageId,
+          });
+        }
+      } catch (error) {
+        this.log('whatsapp.reply.store_failed', { phoneTag: tag, error: errorMessage(error) });
       }
     }
 
@@ -162,7 +206,47 @@ export class WhatsAppService {
       degraded,
     });
 
+    for (const notice of notices) {
+      await this.sendClientNotice(notice, message.from);
+    }
+
     return degraded ? { status: 'replied', reply, degraded } : { status: 'replied', reply };
+  }
+
+  /**
+   * Runs after the owner's reply. A failed notice never undoes the
+   * declaration: the owner gets a separate warning instead.
+   */
+  private async sendClientNotice(notice: ClientConfirmation, ownerPhone: string): Promise<void> {
+    let outcome: ClientNotifyResult;
+
+    try {
+      outcome = await this.notifyClient!(notice);
+    } catch {
+      // Not supposed to happen; the error may carry the phone, so it is not logged.
+      outcome = { status: 'failed', error: 'send_failed' };
+      this.log('client.notify.failed', {
+        kind: notice.kind,
+        commitmentId: notice.commitment.id,
+        error: outcome.error,
+      });
+    }
+
+    if (outcome.status === 'sent') {
+      return;
+    }
+
+    try {
+      await this.messenger.sendText(
+        ownerPhone,
+        ownerWarning(notice.commitment.clientName, outcome)
+      );
+    } catch (error) {
+      this.log('client.notify.warning_failed', {
+        commitmentId: notice.commitment.id,
+        error: errorMessage(error),
+      });
+    }
   }
 
   private async ensureCustomer(phone: string) {

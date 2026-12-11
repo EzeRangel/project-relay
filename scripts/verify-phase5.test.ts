@@ -15,6 +15,7 @@ import { drizzlePaymentsTransaction } from '../repositories/drizzle/drizzlePayme
 import { KapsoClient } from '../lib/kapso/client';
 import { createPeyClient } from '../lib/pey';
 import { PaymentsService } from '../lib/payments/service';
+import { createKapsoClientNotifier } from '../lib/notifications/kapsoClientNotifier';
 
 dotenv.config({ path: '.env.local', quiet: true });
 
@@ -40,6 +41,11 @@ describe.runIf(enabled)('Phase 5 manual verification (real Pey and DATABASE_URL)
             await messenger.sendText(ownerPhone, text);
           }
         : undefined,
+      // Wired on purpose (client notifications track, Dec 11): this harness
+      // records real payments by polling. Without the notifier, a payment it
+      // records first would make the later webhook a duplicate and the client
+      // would never be told. Running it may message a real client.
+      notifyClient: createKapsoClientNotifier(process.env)?.notify,
     });
 
     const result = await service.refreshPendingPayments();

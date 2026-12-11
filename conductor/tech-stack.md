@@ -25,7 +25,8 @@ The CoDi payments pivot adds the following technologies. See
 - **Deploy**: Vercel (public HTTPS URL required for webhooks and payment links).
 
 The existing Kapso integration runs on the sandbox number for the hackathon:
-text and interactive messages only, no templates, single recipient.
+text and interactive messages only, no templates. It delivers only to phones with an
+active sandbox session (the owner's and the client's test phone), within the 24-hour window.
 
 ## Guidelines
 - Keep the MVP small and lightweight.

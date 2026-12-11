@@ -308,6 +308,38 @@ describe('DemoService Integration Tests', () => {
   });
 
   describe('jury console', () => {
+    it('gives the console agent no hooks, so no declaration can message a client', async () => {
+      const consoleAgent = createConsoleAgent({
+        ownerPhone: OWNER_PHONE,
+        commitments: commitmentsService,
+        timeZone: TIME_ZONE,
+        now: () => clock,
+      });
+      const respond = vi.spyOn(consoleAgent, 'respond');
+      const service = new DemoService({
+        businessId,
+        ownerPhone: OWNER_PHONE,
+        timeZone: TIME_ZONE,
+        pey,
+        chargeRepository: chargeRepo,
+        demoRepository: new DrizzleDemoRepository(dbClient),
+        commitments: commitmentsService,
+        payments: { refreshPendingPayments: refresh },
+        consoleAgent,
+        resetToken: RESET_TOKEN,
+        now: () => clock,
+      });
+
+      await service.runCommand('declare');
+      await service.runCommand('summary');
+      await service.runCommand('cancel');
+
+      expect(respond).toHaveBeenCalledTimes(3);
+      for (const call of respond.mock.calls) {
+        expect(call).toHaveLength(1);
+      }
+    });
+
     it('declares the console client without leaving a draft a later "SÍ" could charge', async () => {
       const result = await demo().runCommand('declare');
 

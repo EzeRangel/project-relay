@@ -23,7 +23,7 @@ Implementación: `app/page.tsx` compone las secciones de `components/home/*`. To
 
 - **[S1]** El negocio escribe la cita en formato libre; un LLM extrae los datos. En la demo los mensajes están preconfigurados.
 - **[S2]** El cobro llega como solicitud a la app bancaria; si no llega, hay QR de respaldo.
-- **[S3]** El webhook de pey confirma el pago y Relay avisa solo al negocio. El cliente aún no recibe confirmación.
+- **[S3]** El webhook de pey confirma el pago y Relay avisa primero al negocio y después al cliente por WhatsApp. Una cita sin anticipo también le llega al cliente como «apartada».
 - **[S4]** No hay lista de espera: el CTA es un enlace `wa.me` con mensaje prellenado, sin backend.
 - **[S5]** “Ver el repo” solo se muestra si `repoUrl` está definido. “Ver la demo” queda oculto hasta que exista el video.
 - **[S6]** Solo español y tema claro.

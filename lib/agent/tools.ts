@@ -6,8 +6,10 @@ import type { CommitmentsService } from '../commitments/service';
 import type { Commitment } from '../../repositories/interfaces/ICommitmentRepository';
 import type { ChargeDraft } from '../../repositories/interfaces/IChargeDraftRepository';
 import { formatWeek, formatWhen, parseIsoWallTime } from './dates';
-import { capitalize, formatPesos, formatPhone, toTenDigitPhone } from './format';
+import { toTenDigitPhone } from '../phone';
+import { capitalize, formatPesos, formatPhone } from './format';
 import type { LlmToolDeclaration } from './llm';
+import type { ClientConfirmation } from '../notifications/clientNotifier';
 
 /**
  * The tools the model may call.
@@ -36,7 +38,9 @@ export const TOOL_DECLARATIONS: LlmToolDeclaration[] = [
         deposit_pesos: { type: 'number', description: 'Anticipo en pesos; 0 si no hay anticipo.' },
         client_phone: { type: 'string', description: 'Celular de la clienta, 10 dígitos.' },
       },
-      required: ['client_name', 'service', 'scheduled_at', 'total_pesos', 'deposit_pesos', 'client_phone'],
+      // client_phone is left out on purpose: a missing phone must reach
+      // declare, which answers with the fixed 10-digit question.
+      required: ['client_name', 'service', 'scheduled_at', 'total_pesos', 'deposit_pesos'],
     },
   },
   {
@@ -105,7 +109,10 @@ const declareArgs = z.object({
   scheduled_at: z.string(),
   total_pesos: z.coerce.number(),
   deposit_pesos: z.coerce.number().default(0),
-  client_phone: z.string(),
+  // Optional here so a missing phone gets the 10-digit question, not a
+  // generic "missing data" reply. Coerced because the model may send the
+  // phone as a number (6691112233), as it can with the amounts.
+  client_phone: z.coerce.string().optional().default(''),
 });
 
 export interface ToolContext {
@@ -113,6 +120,8 @@ export interface ToolContext {
   message: OwnerMessage;
   /** Now, as wall time in the business timezone. */
   nowWall: Date;
+  /** Registers a client confirmation to send after the owner's reply. */
+  onClientNotice?: (notice: ClientConfirmation) => void;
 }
 
 export interface DeclareInput {
@@ -132,6 +141,8 @@ export interface AgentToolsDeps {
   /** Checks pending Pey transactions before answering `payment_status`. */
   refreshPayments?: () => Promise<unknown>;
 }
+
+const PHONE_REQUIRED = 'El celular de la clienta debe tener 10 dígitos. ¿Me lo pasas?';
 
 /**
  * The actions behind both the demo commands and the model's tool calls.
@@ -189,20 +200,54 @@ export class AgentTools {
     }
   }
 
+  /**
+   * Persists a commitment. With no deposit it is held right away, and the
+   * client's confirmation is registered (not sent): the caller sends it after
+   * this reply reaches the owner.
+   */
   async declare(input: DeclareInput, ctx: ToolContext): Promise<string> {
+    const clientPhone = toTenDigitPhone(input.clientPhone);
+    if (!clientPhone) {
+      return PHONE_REQUIRED;
+    }
+
     if (input.scheduledAt.getTime() <= ctx.nowWall.getTime()) {
       return 'Esa fecha ya pasó. ¿Para qué día y hora es la cita?';
     }
 
-    const commitment = await this.commitments.declare({ businessId: ctx.businessId, ...input });
+    const commitment = await this.commitments.declare({
+      businessId: ctx.businessId,
+      ...input,
+      clientPhone,
+    });
     const summary = summaryLine(commitment);
 
     if (commitment.depositAmountCents === 0) {
-      return `Anoté: ${summary}.\nLa cita queda confirmada.`;
+      ctx.onClientNotice?.({ kind: 'appointment', commitment });
+      return `Anoté: ${summary}.\nLa cita queda apartada.`;
     }
 
     await this.charges.draftCharge({ commitmentId: commitment.id, kind: 'deposit' });
     return `Anoté: ${summary}.\n¿Le mando el cobro del anticipo (${formatPesos(commitment.depositAmountCents)})? Responde SÍ.`;
+  }
+
+  /**
+   * Re-reads the notice's commitment at the end of the turn. Returns the
+   * notice with current data, or null when the commitment was cancelled (or
+   * is gone) since it was registered.
+   */
+  async revalidateNotice(notice: ClientConfirmation): Promise<ClientConfirmation | null> {
+    const commitment = await this.commitments.findById(notice.commitment.id);
+
+    if (!commitment || commitment.status === 'cancelled') {
+      logEvent('client.notify.skipped', {
+        reason: 'commitment_cancelled',
+        commitmentId: notice.commitment.id,
+      });
+      return null;
+    }
+
+    return { ...notice, commitment };
   }
 
   /** The owner said "SÍ": confirm the newest pending draft and send it. */
@@ -351,7 +396,7 @@ export class AgentTools {
   private async declareFromModel(args: z.infer<typeof declareArgs>, ctx: ToolContext): Promise<string> {
     const clientPhone = toTenDigitPhone(args.client_phone);
     if (!clientPhone) {
-      return 'El celular de la clienta debe tener 10 dígitos. ¿Me lo pasas?';
+      return PHONE_REQUIRED;
     }
 
     const scheduledAt = parseIsoWallTime(args.scheduled_at);

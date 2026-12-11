@@ -1,6 +1,12 @@
 import { formatWhen } from '../agent/dates';
 import { formatPesos } from '../agent/format';
 import { logEvent } from '../log';
+import {
+  ownerWarning,
+  type ClientConfirmation,
+  type ClientNotifyFailure,
+  type ClientNotifyResult,
+} from '../notifications/clientNotifier';
 import type { PeyClient, PeyTransaction } from '../pey/client';
 import type { PeyPaymentEvent } from '../pey/webhook';
 import type { Charge, IChargeRepository } from '../../repositories/interfaces/IChargeRepository';
@@ -24,6 +30,11 @@ export type PaymentRecordResult =
       commitment: Commitment | null;
       /** Present when the owner should be told about a commitment payment. */
       ownerMessage: string | null;
+      /**
+       * Present only when this payment was newly recorded and moved the
+       * commitment to `confirmed` or `settled`: the client is told once.
+       */
+      clientConfirmation: ClientConfirmation | null;
     }
   | { status: 'duplicate'; reason: 'webhook' | 'payment' }
   | { status: 'unknown_charge'; correlation: string };
@@ -41,6 +52,11 @@ export interface PaymentsServiceDeps {
   transaction: PaymentsTransaction;
   /** Sends a WhatsApp text to the owner. Failures are logged, never fatal. */
   notifyOwner?: (text: string) => Promise<void>;
+  /**
+   * Sends the client her payment confirmation, after the owner's message.
+   * Expected never to throw; a failure produces a separate owner warning.
+   */
+  notifyClient?: (input: ClientConfirmation) => Promise<ClientNotifyResult>;
   now?: () => Date;
 }
 
@@ -56,6 +72,7 @@ export class PaymentsService {
   private readonly charges: IChargeRepository;
   private readonly transaction: PaymentsTransaction;
   private readonly notifyOwner?: (text: string) => Promise<void>;
+  private readonly notifyClient?: (input: ClientConfirmation) => Promise<ClientNotifyResult>;
   private readonly now: () => Date;
 
   constructor(deps: PaymentsServiceDeps) {
@@ -63,6 +80,7 @@ export class PaymentsService {
     this.charges = deps.chargeRepository;
     this.transaction = deps.transaction;
     this.notifyOwner = deps.notifyOwner;
+    this.notifyClient = deps.notifyClient;
     this.now = deps.now ?? (() => new Date());
   }
 
@@ -217,6 +235,7 @@ export class PaymentsService {
         charge: updatedCharge,
         commitment: null,
         ownerMessage: null,
+        clientConfirmation: null,
       };
     }
 
@@ -233,6 +252,7 @@ export class PaymentsService {
         charge: updatedCharge,
         commitment: null,
         ownerMessage: null,
+        clientConfirmation: null,
       };
     }
 
@@ -254,6 +274,7 @@ export class PaymentsService {
         charge: updatedCharge,
         commitment,
         ownerMessage: null,
+        clientConfirmation: null,
       };
     }
 
@@ -282,6 +303,10 @@ export class PaymentsService {
       charge: updatedCharge,
       commitment: updatedCommitment,
       ownerMessage: ownerPaymentMessage(commitment, charge, status),
+      clientConfirmation:
+        status === commitment.status
+          ? null
+          : clientConfirmationFor(updatedCommitment, charge, status),
     };
   }
 
@@ -302,21 +327,64 @@ export class PaymentsService {
     return charge?.method === 'codi_pn' ? charge : null;
   }
 
+  /**
+   * Runs after every write has committed: the owner first, the client second,
+   * and a separate owner warning third when the client was not reached. No
+   * send here can change the payment, the charge or the commitment.
+   */
   private async notify(result: PaymentRecordResult): Promise<PaymentRecordResult> {
-    if (result.status !== 'recorded' || !result.ownerMessage || !this.notifyOwner) {
+    if (result.status !== 'recorded') {
       return result;
     }
 
-    try {
-      await this.notifyOwner(result.ownerMessage);
-    } catch (error) {
-      logEvent('payments.notify.failed', {
-        chargeId: result.charge.id,
-        error: errorMessage(error),
-      });
+    if (result.ownerMessage) {
+      await this.sendOwner(result.ownerMessage, result.charge.id);
+    }
+
+    if (result.clientConfirmation && this.notifyClient) {
+      const outcome = await this.sendClient(result.clientConfirmation);
+
+      if (outcome.status === 'failed') {
+        await this.sendOwner(
+          ownerWarning(result.clientConfirmation.commitment.clientName, outcome),
+          result.charge.id
+        );
+      }
     }
 
     return result;
+  }
+
+  private async sendOwner(text: string, chargeId: number): Promise<void> {
+    if (!this.notifyOwner) {
+      return;
+    }
+
+    try {
+      await this.notifyOwner(text);
+    } catch (error) {
+      logEvent('payments.notify.failed', {
+        chargeId,
+        error: errorMessage(error),
+      });
+    }
+  }
+
+  private async sendClient(input: ClientConfirmation): Promise<ClientNotifyResult> {
+    try {
+      return await this.notifyClient!(input);
+    } catch {
+      // The notifier is not supposed to throw. If an injected one does, it
+      // is still a failed send; its error may carry the phone, so it is not
+      // logged here.
+      const failure: ClientNotifyFailure = { status: 'failed', error: 'send_failed' };
+      logEvent('client.notify.failed', {
+        kind: input.kind,
+        commitmentId: input.commitment.id,
+        error: failure.error,
+      });
+      return failure;
+    }
   }
 }
 
@@ -331,6 +399,27 @@ function statusAfterPayment(commitment: Commitment, paidAmountCents: number): Co
   }
 
   return commitment.status;
+}
+
+/**
+ * The client's confirmation for a status change. The amount is the charge's
+ * business amount: a recorded payment is assumed to cover its charge in full,
+ * and in demo mode the settled transfer is only one cent.
+ */
+function clientConfirmationFor(
+  commitment: Commitment,
+  charge: Charge,
+  status: CommitmentStatus
+): ClientConfirmation | null {
+  if (status === 'confirmed') {
+    return { kind: 'deposit', commitment, amountCents: charge.amountCents };
+  }
+
+  if (status === 'settled') {
+    return { kind: 'balance', commitment, amountCents: charge.amountCents };
+  }
+
+  return null;
 }
 
 /** "✅ Ana pagó $150. Lugar apartado para jue 10 dic, 5:00 pm. Folio …". */

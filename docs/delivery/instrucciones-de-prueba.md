@@ -29,9 +29,9 @@ Los mensajes llegan al backend real y pasan por el mismo agente que atiende What
 
 ### Paso 2. El negocio responde «SÍ» y Relay manda el cobro
 
-Este paso se explica en la página, pero no se ejecuta desde ella. En el uso real, el negocio responde «SÍ» por WhatsApp y Relay envía una **solicitud de cobro CoDi (push)** al celular de su cliente, que la aprueba en su app bancaria sin capturar CLABE ni monto. No se ejecuta desde la demo porque un push le cobra a un teléfono real registrado en CoDi y el sandbox de WhatsApp de Kapso solo puede escribirle al teléfono del negocio.
+Este paso se explica en la página, pero no se ejecuta desde ella. En el uso real, el negocio responde «SÍ» por WhatsApp y Relay envía una **solicitud de cobro CoDi (push)** al celular de su cliente, que la aprueba en su app bancaria sin capturar CLABE ni monto. No se ejecuta desde la demo porque un push le cobra a un teléfono real registrado en CoDi y el sandbox de WhatsApp de Kapso solo escribe a teléfonos con una sesión de prueba activa: el del negocio y el de la clienta de prueba.
 
-**El video de la entrega muestra este flujo completo** con un cobro real: mensaje por WhatsApp, «SÍ», push CoDi, aprobación en la app bancaria y aviso al negocio.
+**El video de la entrega muestra este flujo completo** con un cobro real: mensaje por WhatsApp, «SÍ», push CoDi, aprobación en la app bancaria, aviso al negocio y confirmación por WhatsApp a la clienta.
 
 ### Paso 3. Paga tú y mira cómo llega el pago
 
