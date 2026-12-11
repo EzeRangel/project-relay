@@ -70,6 +70,22 @@ describe('KapsoClient', () => {
     });
   });
 
+  it('exposes the WhatsApp error code when Kapso returns one', async () => {
+    mockFetch(
+      new Response(
+        JSON.stringify({ error: { message: 'Re-engagement message', code: 131047 } }),
+        { status: 400, headers: { 'content-type': 'application/json' } }
+      )
+    );
+
+    const client = new KapsoClient(config);
+    const error = await client.sendText('526674794283', 'Hola').catch((err) => err);
+
+    expect(error).toBeInstanceOf(KapsoError);
+    expect(error.status).toBe(400);
+    expect(error.code).toBe(131047);
+  });
+
   it('wraps a non-JSON error body', async () => {
     mockFetch(new Response('upstream exploded', { status: 502 }));
 
@@ -80,6 +96,7 @@ describe('KapsoClient', () => {
     expect(error).toBeInstanceOf(KapsoError);
     expect(error.status).toBe(502);
     expect(error.message).toContain('upstream exploded');
+    expect(error.code).toBeNull();
   });
 
   it('refuses to send without a phone number id', async () => {

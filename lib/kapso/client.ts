@@ -17,11 +17,14 @@ export interface SendTextResult {
 
 export class KapsoError extends Error {
   readonly status: number;
+  /** WhatsApp error code, such as `131047` for a closed 24-hour window. */
+  readonly code: number | null;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code: number | null = null) {
     super(message);
     this.name = 'KapsoError';
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -81,7 +84,11 @@ export class KapsoClient {
     const raw = await response.text();
 
     if (!response.ok) {
-      throw new KapsoError(extractError(raw, response.status), response.status);
+      throw new KapsoError(
+        extractError(raw, response.status),
+        response.status,
+        extractErrorCode(raw)
+      );
     }
 
     return { messageId: extractMessageId(raw) };
@@ -93,6 +100,16 @@ function extractMessageId(raw: string): string | null {
     const parsed = JSON.parse(raw) as { messages?: Array<{ id?: unknown }> };
     const id = parsed.messages?.[0]?.id;
     return typeof id === 'string' && id ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function extractErrorCode(raw: string): number | null {
+  try {
+    const parsed = JSON.parse(raw) as { error?: { code?: unknown } };
+    const code = parsed.error?.code;
+    return typeof code === 'number' && Number.isFinite(code) ? code : null;
   } catch {
     return null;
   }
