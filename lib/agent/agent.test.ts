@@ -531,6 +531,32 @@ describe('RelayAgent', () => {
       expect((declare?.parameters as { required: string[] }).required).not.toContain('client_phone');
     });
 
+    it('drops the notice when the same turn cancels the declared appointment', async () => {
+      const { notices, hooks } = collectNotices();
+      const llm = llmReturning({
+        toolCalls: [
+          {
+            name: 'declare_commitment',
+            args: {
+              client_name: 'Sofía Ruiz',
+              service: 'gelish',
+              scheduled_at: '2026-12-11T13:00',
+              total_pesos: 250,
+              deposit_pesos: 0,
+              client_phone: '669 111 2233',
+            },
+          },
+          { name: 'cancel_commitment', args: { client_name: 'Sofía Ruiz' } },
+        ],
+      });
+
+      const reply = await buildAgent(llm).respond(say('Agenda a Sofía y luego cancélala'), hooks);
+
+      expect(reply).toContain('Cancelé la cita de Sofía Ruiz');
+      expect((await onlyCommitment()).status).toBe('cancelled');
+      expect(notices).toEqual([]);
+    });
+
     it('registers one notice per declaration when the model declares twice in one turn (documented risk)', async () => {
       const { notices, hooks } = collectNotices();
       const declaration = {

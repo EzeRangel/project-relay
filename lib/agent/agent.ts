@@ -9,6 +9,7 @@ import { toWallTime } from './dates';
 import type { LlmClient, LlmMessage } from './llm';
 import { HELP_REPLY, buildSystemPrompt } from './prompt';
 import { AgentTools, TOOL_DECLARATIONS, type ToolContext } from './tools';
+import type { ClientConfirmation } from '../notifications/clientNotifier';
 
 export type AgentInput = OwnerAgentInput;
 
@@ -66,8 +67,33 @@ export class RelayAgent implements OwnerAgent {
    * `hooks.onClientNotice` receives the client confirmations this turn
    * produced; the caller sends them after the reply. Without hooks, nothing
    * is registered (the jury console passes none).
+   *
+   * Notices are held until the turn ends and then re-checked against the
+   * database, so a declaration the same turn cancelled does not tell the
+   * client her appointment is set.
    */
   async respond(input: AgentInput, hooks?: OwnerAgentHooks): Promise<string> {
+    const onClientNotice = hooks?.onClientNotice;
+
+    if (!onClientNotice) {
+      return this.respondTurn(input, undefined);
+    }
+
+    const pending: ClientConfirmation[] = [];
+    const reply = await this.respondTurn(input, (notice) => pending.push(notice));
+
+    for (const notice of pending) {
+      const current = await this.tools.revalidateNotice(notice);
+      if (current) onClientNotice(current);
+    }
+
+    return reply;
+  }
+
+  private async respondTurn(
+    input: AgentInput,
+    onClientNotice: ToolContext['onClientNotice']
+  ): Promise<string> {
     if (!samePhone(input.phone, this.ownerPhone)) {
       logEvent('agent.ignored', { phoneTag: phoneTag(input.phone), reason: 'not_owner' });
       return '';
@@ -82,7 +108,7 @@ export class RelayAgent implements OwnerAgent {
         text: input.text,
         receivedAt: input.receivedAt,
       },
-      onClientNotice: hooks?.onClientNotice,
+      onClientNotice,
     };
 
     const command = matchCommand(input.text, ctx.nowWall);

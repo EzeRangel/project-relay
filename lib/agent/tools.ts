@@ -231,6 +231,25 @@ export class AgentTools {
     return `Anoté: ${summary}.\n¿Le mando el cobro del anticipo (${formatPesos(commitment.depositAmountCents)})? Responde SÍ.`;
   }
 
+  /**
+   * Re-reads the notice's commitment at the end of the turn. Returns the
+   * notice with current data, or null when the commitment was cancelled (or
+   * is gone) since it was registered.
+   */
+  async revalidateNotice(notice: ClientConfirmation): Promise<ClientConfirmation | null> {
+    const commitment = await this.commitments.findById(notice.commitment.id);
+
+    if (!commitment || commitment.status === 'cancelled') {
+      logEvent('client.notify.skipped', {
+        reason: 'commitment_cancelled',
+        commitmentId: notice.commitment.id,
+      });
+      return null;
+    }
+
+    return { ...notice, commitment };
+  }
+
   /** The owner said "SÍ": confirm the newest pending draft and send it. */
   async confirmPending(ctx: ToolContext): Promise<string> {
     const pending = await this.commitments.findPendingDraft(ctx.businessId);
