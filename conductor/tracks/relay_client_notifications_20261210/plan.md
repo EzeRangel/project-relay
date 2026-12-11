@@ -6,13 +6,15 @@ Scope: the real WhatsApp flow only. No `/demo` UI or state changes beyond one fa
 
 ## Phase 1: Phone Module and Client Notifier
 
-- [ ] Task: Write failing unit tests in `lib/phone.test.ts` for `toMxInternational` (ten digits, `52…`, legacy `521…`, too short, non-Mexican)
-- [ ] Task: Move `toTenDigitPhone` and its tests from `lib/agent/format.ts` / `lib/agent/format.test.ts` to `lib/phone.ts` / `lib/phone.test.ts`; update imports. No behavior change
-- [ ] Task: Implement `toMxInternational()` in `lib/phone.ts` and make its tests pass
-- [ ] Task: Write failing unit tests for `ClientNotifier` in `lib/notifications/clientNotifier.test.ts` (three copies, destination, success, failure, invalid phone, odd payload)
-- [ ] Task: Implement `lib/notifications/clientNotifier.ts` with the `ClientNotifier` port, copy builder, send, result type, and `client.notify.*` logging
-- [ ] Task: Verify the notifier never throws when the messenger rejects or returns an odd payload
-- [ ] Task: Conductor - User Manual Verification 'Phase 1: Phone Module and Client Notifier' (Protocol in workflow.md)
+- [x] Task: Write failing unit tests in `lib/phone.test.ts` for `toMxInternational` (ten digits, `52…`, legacy `521…`, too short, non-Mexican) [934c88f]
+- [x] Task: Move `toTenDigitPhone` and its tests from `lib/agent/format.ts` / `lib/agent/format.test.ts` to `lib/phone.ts` / `lib/phone.test.ts`; update imports. No behavior change [934c88f]
+- [x] Task: Implement `toMxInternational()` in `lib/phone.ts` and make its tests pass [934c88f]
+- [x] Task: Write failing unit tests for `ClientNotifier` in `lib/notifications/clientNotifier.test.ts` (three copies, destination, success, failure, invalid phone, odd payload) [b922101]
+- [x] Task: Implement `lib/notifications/clientNotifier.ts` with the `ClientNotifier` port, copy builder, send, result type, and `client.notify.*` logging [b922101]
+- [x] Task: Verify the notifier never throws when the messenger rejects or returns an odd payload [b922101]
+- [x] Task: Conductor - User Manual Verification 'Phase 1: Phone Module and Client Notifier' (Protocol in workflow.md)
+
+> Implementation note (Dec 11): `KapsoError` gained an optional `code` (the WhatsApp error code, e.g. `131047`) parsed from the error body, so the notifier can log status/code without the raw body. Failures are `invalid_phone`, `timeout` or `send_failed` (+ `httpStatus`, `code`).
 
 > The notifier has no database dependency: it receives a commitment and an optional paid amount, composes the text, and sends through an injected messenger. The copy is plain: no emoji, no markdown.
 
