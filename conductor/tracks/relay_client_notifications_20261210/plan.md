@@ -48,14 +48,16 @@ Scope: the real WhatsApp flow only. No `/demo` UI or state changes beyond one fa
 
 ## Phase 4: Wiring, Timeout, and Copy Corrections
 
-- [ ] Task: Add a failing route/service test asserting the notifier is optional and absent configuration does not break service construction
-- [ ] Task: Build a dedicated `ClientNotifier` with a `KapsoClient` at `timeoutMs: 5_000` and wire it into `app/api/pey/webhook/route.ts`
-- [ ] Task: Wire the notifier into `app/api/whatsapp/webhook/route.ts` for both `PaymentsService` and `WhatsAppService`
-- [ ] Task: Wire the notifier into `lib/demo/factory.ts` (wiring only; no UI or `DemoState` change) so demo polling cannot record a real payment before the webhook and swallow the notice
-- [ ] Task: Decide and record the manual harness `scripts/verify-phase5.test.ts`: wire the notifier or leave an explicit comment that it never messages a client
-- [ ] Task: Correct `components/demo/live-panel.tsx:249-251` and `docs/delivery/instrucciones-de-prueba.md:32`, which still say the sandbox can only reach the owner
-- [ ] Task: Run the full suite, `npx tsc --noEmit`, and `npm run build`; fix regressions
-- [ ] Task: Conductor - User Manual Verification 'Phase 4: Wiring and Copy Corrections' (Protocol in workflow.md)
+- [x] Task: Add a failing route/service test asserting the notifier is optional and absent configuration does not break service construction [883b7f1]
+- [x] Task: Build a dedicated `ClientNotifier` with a `KapsoClient` at `timeoutMs: 5_000` and wire it into `app/api/pey/webhook/route.ts` [883b7f1]
+- [x] Task: Wire the notifier into `app/api/whatsapp/webhook/route.ts` for both `PaymentsService` and `WhatsAppService` [883b7f1]
+- [x] Task: Wire the notifier into `lib/demo/factory.ts` (wiring only; no UI or `DemoState` change) so demo polling cannot record a real payment before the webhook and swallow the notice [883b7f1]
+- [x] Task: Decide and record the manual harness `scripts/verify-phase5.test.ts`: wire the notifier or leave an explicit comment that it never messages a client [883b7f1]
+- [x] Task: Correct `components/demo/live-panel.tsx:249-251` and `docs/delivery/instrucciones-de-prueba.md:32`, which still say the sandbox can only reach the owner [1ba7f1e]
+- [x] Task: Run the full suite, `npx tsc --noEmit`, and `npm run build`; fix regressions [883b7f1]
+- [x] Task: Conductor - User Manual Verification 'Phase 4: Wiring and Copy Corrections' (Protocol in workflow.md)
+
+> Implementation note (Dec 11): one builder, `lib/notifications/kapsoClientNotifier.ts` (`createKapsoClientNotifier(env)`), returns a notifier on a dedicated `KapsoClient` with `timeoutMs: 5_000`, or null without Kapso config; the three entry points pass `notifier?.notify`. Harness decision: `scripts/verify-phase5.test.ts` **is wired**, because it records real payments by polling and would otherwise swallow the webhook's client notice; a comment warns that running it may message a real client. `test/e2e/rehearsal.test.ts` now asserts owner → client order, the `52…` destination, the real amounts and no re-notify on duplicates (dates matched loosely: "el jueves" depends on the clock).
 
 > The `/demo` page is a hackathon artifact, not a product feature. The only edit is the one sentence that this track makes false; no other demo copy or state changes.
 
