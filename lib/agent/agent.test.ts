@@ -517,6 +517,20 @@ describe('RelayAgent', () => {
       expect(notices).toEqual([]);
     });
 
+    it('accepts a phone the model sends as a number', async () => {
+      const reply = await buildAgent(modelDeclaring({ client_phone: 6691112233 })).respond(say('Agenda a Sofía'));
+
+      expect(reply).not.toContain('10 dígitos');
+      expect((await onlyCommitment()).clientPhone).toBe('6691112233');
+    });
+
+    it('does not require client_phone in the declare_commitment schema', () => {
+      const declare = TOOL_DECLARATIONS.find((tool) => tool.name === 'declare_commitment');
+
+      expect(declare?.parameters).toMatchObject({ properties: { client_phone: { type: 'string' } } });
+      expect((declare?.parameters as { required: string[] }).required).not.toContain('client_phone');
+    });
+
     it('registers one notice per declaration when the model declares twice in one turn (documented risk)', async () => {
       const { notices, hooks } = collectNotices();
       const declaration = {

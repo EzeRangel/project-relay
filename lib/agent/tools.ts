@@ -38,7 +38,9 @@ export const TOOL_DECLARATIONS: LlmToolDeclaration[] = [
         deposit_pesos: { type: 'number', description: 'Anticipo en pesos; 0 si no hay anticipo.' },
         client_phone: { type: 'string', description: 'Celular de la clienta, 10 dígitos.' },
       },
-      required: ['client_name', 'service', 'scheduled_at', 'total_pesos', 'deposit_pesos', 'client_phone'],
+      // client_phone is left out on purpose: a missing phone must reach
+      // declare, which answers with the fixed 10-digit question.
+      required: ['client_name', 'service', 'scheduled_at', 'total_pesos', 'deposit_pesos'],
     },
   },
   {
@@ -108,8 +110,9 @@ const declareArgs = z.object({
   total_pesos: z.coerce.number(),
   deposit_pesos: z.coerce.number().default(0),
   // Optional here so a missing phone gets the 10-digit question, not a
-  // generic "missing data" reply.
-  client_phone: z.string().optional().default(''),
+  // generic "missing data" reply. Coerced because the model may send the
+  // phone as a number (6691112233), as it can with the amounts.
+  client_phone: z.coerce.string().optional().default(''),
 });
 
 export interface ToolContext {
