@@ -1,6 +1,6 @@
 # Handoff: Payment confirmations to the client
 
-Created December 10, 2026. Revised December 11, 2026 after the design review. The track is documented but **not started**. Read `spec.md`, then `plan.md`, then the v0.2 track in `../relay_codi_payments_20261204/` for the payment architecture. Follow `conductor/workflow.md`: TDD, one commit per task, a git note per task, the short SHA recorded in `plan.md`, and a checkpoint only after the user confirms the manual verification.
+Created December 10, 2026. Revised December 11, 2026 after the design review. **In progress:** Phases 1–4 are implemented and checkpointed (last checkpoint `6d1ae31`); Phase 5 (real end-to-end verification) and Phase 6 (close-out) are pending. Post-review fixes landed December 11: `client_phone` optional in the model schema, at-most-once delivery documented, dropped notices logged, and notices revalidated at the end of the turn. Read `spec.md`, then `plan.md`, then the v0.2 track in `../relay_codi_payments_20261204/` for the payment architecture. Follow `conductor/workflow.md`: TDD, one commit per task, a git note per task, the short SHA recorded in `plan.md`, and a checkpoint only after the user confirms the manual verification.
 
 ## Decisions closed December 11, 2026
 
@@ -15,8 +15,8 @@ Created December 10, 2026. Revised December 11, 2026 after the design review. Th
 
 ## Where things stand
 
-- Code is unchanged by this track. The last relevant commit is `1a46a5a` (December 10 end-to-end follow-ups).
-- The v0.2 loop notifies only the owner. `PaymentsService` already knows exactly when a commitment becomes `confirmed` or `settled`.
+- The code map below is implemented. `PaymentsService` notifies the client when a commitment becomes `confirmed` or `settled`; a zero-deposit declaration notifies after the owner's reply. See `plan.md` for the per-task SHAs.
+- Delivery is at-most-once (spec §8); the outbox fix is item 7 in `docs/PENDIENTES.md`.
 - The client test phone is `+52 669 272 7289` (`526692727289`).
 - The user decided: real WhatsApp flow only; no `/demo` feature work; notify on zero-deposit declarations too; no presenter charge button.
 
@@ -34,7 +34,7 @@ Created December 10, 2026. Revised December 11, 2026 after the design review. Th
 | `app/api/whatsapp/webhook/route.ts` | Wire the notifier into `PaymentsService` and `WhatsAppService`. |
 | `lib/demo/factory.ts` | Wiring only: the demo's polling can record a real push payment before the webhook. No UI change. |
 | `lib/demo/console.ts` | Must stay without hooks or notifier; the jury console cannot message a real client. |
-| `components/demo/live-panel.tsx` | One factual sentence says the sandbox reaches only the owner. Correct it. |
+| `components/demo/live-panel.tsx` | The sentence that said the sandbox reaches only the owner is corrected. |
 
 ## Traps
 

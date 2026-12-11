@@ -35,9 +35,9 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 /**
  * Minimal Kapso client: only what the demo needs.
  *
- * The sandbox accepts text and interactive messages to the single activated
- * recipient. Templates are not supported there, so `sendText` is the whole
- * surface for v0.2.
+ * The sandbox accepts text and interactive messages to any phone with an
+ * active sandbox session (the owner and the test client). Templates are not
+ * supported there, so `sendText` is the whole surface for v0.2.
  */
 export class KapsoClient {
   private readonly apiKey: string;
