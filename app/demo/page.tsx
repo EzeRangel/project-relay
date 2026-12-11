@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { RelayLogo } from "@/components/RelayLogo";
 import { DemoBoard } from "@/components/demo/demo-board";
+import { DemoVideo } from "@/components/demo/demo-video";
 import { Container } from "@/components/home/section";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { CONSOLE_CLIENT, CONSOLE_COMMANDS } from "@/lib/demo/commands";
@@ -51,6 +52,8 @@ export default function DemoPage() {
               tres pasos, contra el backend real.
             </p>
           </div>
+
+          <DemoVideo />
 
           <DemoBoard commands={commands} consoleClient={CONSOLE_CLIENT} />
         </Container>
