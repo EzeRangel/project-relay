@@ -142,7 +142,7 @@ The document does not persist `52`: `commitments.client_phone` remains the natio
 
 ## 8. Idempotency and ordering
 
-The two existing keys keep the payment notification exactly-once per transition:
+The two existing keys keep the payment notification **at-most-once** per transition. They prevent duplicate notifications; they do not guarantee delivery:
 
 1. `webhook_events.webhook_id` rejects the same Pey delivery.
 2. `payments.transaction_id` rejects the same transfer arriving twice (webhook plus polling).
@@ -152,6 +152,13 @@ On top of that, the notifier only runs when `payments.createIfAbsent` returns `c
 The declaration trigger has no payment key. Its protection is the inbound WhatsApp dedupe by `whatsappMessageId` (`services/WhatsAppService.ts`), which makes a Kapso retry a no-op. The remaining borde is the model invoking `declare` twice in one turn; a test covers it and the risk is documented, not solved with storage.
 
 All database writes commit first. The owner and client sends happen afterwards, outside the transaction, in that order.
+
+**Delivery guarantee: at-most-once.** Nothing records that a send is still owed. If the process dies, or Kapso fails, between the commit and the send, the notification is lost for good:
+
+- **Payment:** `lib/payments/service.ts` commits the payment and then calls `notify()`. A Pey retry, or the next poll, hits `webhook_events` or `payments.transaction_id` and is discarded as a duplicate, so it does not notify.
+- **Declaration:** `services/WhatsAppService.ts` stores the inbound message before the agent runs and before any reply. A Kapso retry is deduped by `whatsappMessageId`, so the client notice is never recomputed. This also covers the case already handled in code: when the owner's reply fails, the notice is deliberately skipped (`client.notify.skipped`).
+
+Without a migration, a stronger guarantee is not possible. At-least-once delivery needs a persisted outbox or a "notified" flag written in the same transaction and drained by the jobs cron. That work is deferred (`docs/PENDIENTES.md`).
 
 **Invariant:** a recorded payment is assumed to cover its charge in full. The commitment's paid amount advances by `charge.amountCents`, not by the settled cents. Partial payments are outside this model.
 
@@ -174,8 +181,8 @@ All database writes commit first. The owner and client sends happen afterwards, 
 ## 11. Acceptance criteria
 
 1. A ten-digit client phone becomes `52` + ten digits; valid international forms are preserved; legacy `521` is normalized; invalid forms return `null`.
-2. A deposit payment that moves the commitment to `confirmed` sends exactly one WhatsApp to the client, with the real deposit amount and the appointment date.
-3. A balance payment that moves the commitment to `settled` sends exactly one WhatsApp to the client, with the real balance amount.
+2. A deposit payment that moves the commitment to `confirmed` sends exactly one WhatsApp to the client, with the real deposit amount and the appointment date (in a normal run; see §8 for the at-most-once limit).
+3. A balance payment that moves the commitment to `settled` sends exactly one WhatsApp to the client, with the real balance amount (in a normal run; see §8).
 4. Duplicate webhook and polling deliveries for the same transaction send nothing.
 5. A second payment against an already-`confirmed` commitment sends nothing **to the client**; the owner may still receive their existing message.
 6. An appointment declared with no deposit sends the appointment confirmation once.
