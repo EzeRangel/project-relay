@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { digitsOnly, lastTenDigits, samePhone, toWhatsAppRecipient } from './phone';
+import {
+  digitsOnly,
+  lastTenDigits,
+  samePhone,
+  toMxInternational,
+  toTenDigitPhone,
+  toWhatsAppRecipient,
+} from './phone';
 
 describe('phone helpers', () => {
   it('keeps only the digits of a formatted number', () => {
@@ -28,5 +35,39 @@ describe('phone helpers', () => {
   it('never matches an empty or too-short number', () => {
     expect(samePhone('', '6674794283')).toBe(false);
     expect(samePhone('12345', '6674794283')).toBe(false);
+  });
+});
+
+describe('toMxInternational', () => {
+  it.each([
+    ['6692727289', '526692727289'],
+    ['669 272 7289', '526692727289'],
+    ['526692727289', '526692727289'],
+    ['+52 669 272 7289', '526692727289'],
+    ['5216692727289', '526692727289'],
+  ])('composes the Kapso destination for %j', (input, expected) => {
+    expect(toMxInternational(input)).toBe(expected);
+  });
+
+  it.each(['669272728', '', '123', '+1 669 272 7289', '16692727289'])(
+    'returns null for %j instead of guessing a country code',
+    (input) => {
+      expect(toMxInternational(input)).toBeNull();
+    },
+  );
+});
+
+describe('toTenDigitPhone', () => {
+  it.each([
+    ['6691234567', '6691234567'],
+    ['669 123 4567', '6691234567'],
+    ['+52 669 123 4567', '6691234567'],
+    ['5216691234567', '6691234567'],
+  ])('normalizes %j', (input, expected) => {
+    expect(toTenDigitPhone(input)).toBe(expected);
+  });
+
+  it.each(['123', '66912345', ''])('rejects %j', (input) => {
+    expect(toTenDigitPhone(input)).toBeNull();
   });
 });

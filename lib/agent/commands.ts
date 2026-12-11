@@ -1,6 +1,7 @@
 import { isConfirmation } from '../charges/service';
 import { parseWhen } from './dates';
-import { capitalize, toTenDigitPhone } from './format';
+import { toTenDigitPhone } from '../phone';
+import { capitalize } from './format';
 
 /**
  * The deterministic command layer.

@@ -6,7 +6,8 @@ import type { CommitmentsService } from '../commitments/service';
 import type { Commitment } from '../../repositories/interfaces/ICommitmentRepository';
 import type { ChargeDraft } from '../../repositories/interfaces/IChargeDraftRepository';
 import { formatWeek, formatWhen, parseIsoWallTime } from './dates';
-import { capitalize, formatPesos, formatPhone, toTenDigitPhone } from './format';
+import { toTenDigitPhone } from '../phone';
+import { capitalize, formatPesos, formatPhone } from './format';
 import type { LlmToolDeclaration } from './llm';
 
 /**
