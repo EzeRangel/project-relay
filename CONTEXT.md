@@ -70,4 +70,31 @@
 - **The payer's financial data is never stored.**
   Pey webhooks carry the payer's CLABE. Only an allowlisted set of fields is persisted; the raw payload is never written.
 
+## Client messages (v0.3)
 
+- **A Client is not a Customer.**
+  A Customer is a persisted row in `customers`. A Client is the person on the other side of the WhatsApp conversation, identified by name and phone, whether or not she exists as a Customer. The Owner is the person who runs the business.
+
+- **A payment confirmation is not a reminder.**
+  Relay's outbound message to the Client confirms what already happened: an anticipo was received, the balance was settled, or the place was held without a deposit. Reminders and cancellations are separate capabilities; a payment confirmation does not imply them.
+
+- **Three kinds, one concept.**
+  A payment confirmation is `appointment` (no deposit), `deposit` (anticipo received) or `balance` (balance settled). They share channel and copy rules; they are not three features.
+
+- **The Client reads "apartada"; the database says `confirmed`.**
+  `confirmed` is the persisted status. The human phrase for both Owner and Client is "tu cita quedó apartada". Relay does not call an appointment "confirmada" in copy.
+
+- **A deposit is "anticipo", never "depósito".**
+  The persisted field is `deposit_amount_cents`; the word the Client sees is "anticipo".
+
+- **A confirmation states the debt, not the transfer.**
+  The amount in a payment confirmation is the charge's business amount (`amount_cents`), never the settled cents. In demo mode the transfer is one cent and the confirmation still states the real anticipo.
+
+- **The Client does not converse with Relay.**
+  In v0.3 the Client only receives messages. Inbound messages from her are ignored; she talks to the business, not to Relay. A two-way client conversation is a different capability.
+
+- **A recorded Payment is assumed to pay its Charge in full.**
+  Partial payments are not modeled: a payment advances the commitment by the charge's business amount. If Pey ever reports partials (links), the model must change before a confirmation may state an amount.
+
+- **The Client's phone is national; the country code is a channel concern.**
+  Commitments store ten digits. `52` is added only when talking to WhatsApp; the CoDi push keeps receiving the national form.

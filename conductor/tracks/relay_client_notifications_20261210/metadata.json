@@ -3,6 +3,6 @@
   "type": "feature",
   "status": "new",
   "created_at": "2026-12-10T11:36:00-07:00",
-  "updated_at": "2026-12-10T11:36:00-07:00",
-  "description": "Notify the client on WhatsApp when a deposit or balance payment confirms or settles an appointment, and when an appointment is declared with no deposit"
+  "updated_at": "2026-12-11T00:00:00-07:00",
+  "description": "Send the client a WhatsApp payment confirmation when a deposit or balance payment confirms or settles an appointment, and when an appointment is declared with no deposit"
 }
