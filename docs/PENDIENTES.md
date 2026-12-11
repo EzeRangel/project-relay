@@ -58,3 +58,9 @@ Cuando un push vence sin pago, el cobro pasa a `expired` solo al consultarlo (po
 - **Declaraciones:** `services/WhatsAppService.ts` guarda el mensaje entrante antes de responder. Si el proceso muere entre el `declare` y el envío, el reintento de Kapso cae en el dedupe por `whatsappMessageId` y el aviso al cliente se pierde. Lo mismo pasa si falla la respuesta al negocio: el aviso se omite a propósito (`client.notify.skipped`).
 
 **Cómo resolverlo.** Usar un outbox persistido: en la misma transacción del pago o de la declaración, insertar un job `client.notify` / `owner.notify` en `jobs`, y que el cron de cada minuto lo mande con reintentos. Eso da *at-least-once*. Para no duplicar avisos, marcar el job como enviado en cuanto Kapso responde. Requiere migración solo si `jobs` no admite el payload. Mientras tanto, la garantía queda documentada en la §8 del spec de notificaciones.
+
+## 8. Un anticipo igual al total no liquida la cita
+
+**Qué pasa.** `statusAfterPayment` (`lib/payments/service.ts`) solo pasa a `settled` desde `completed`, y a `completed` se llega al preparar el cobro del saldo. Si el anticipo cubre el total, el pago deja la cita en `confirmed` sin nada por cobrar: nunca llega a `settled`, la clienta recibe «apartada» y no «liquidada», y la cita sigue abierta para las búsquedas por nombre (`OPEN_STATUSES`). El resumen semanal no se afecta porque calcula con montos, no con el estado. Es anterior a las notificaciones al cliente.
+
+**Cómo resolverlo.** En `statusAfterPayment`, si el pago cubre el total, pasar directo a `settled` aunque venga de `awaiting_deposit` o `confirmed`, y avisar «liquidada».
