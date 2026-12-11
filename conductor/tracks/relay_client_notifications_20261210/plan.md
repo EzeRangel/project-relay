@@ -4,7 +4,7 @@ Reference: [spec.md](./spec.md)
 
 Scope: the real WhatsApp flow only. No `/demo` UI or state changes beyond one factual sentence, no new environment variables, no migration.
 
-## Phase 1: Phone Module and Client Notifier
+## Phase 1: Phone Module and Client Notifier [checkpoint: 0e3781e]
 
 - [x] Task: Write failing unit tests in `lib/phone.test.ts` for `toMxInternational` (ten digits, `52…`, legacy `521…`, too short, non-Mexican) [934c88f]
 - [x] Task: Move `toTenDigitPhone` and its tests from `lib/agent/format.ts` / `lib/agent/format.test.ts` to `lib/phone.ts` / `lib/phone.test.ts`; update imports. No behavior change [934c88f]
