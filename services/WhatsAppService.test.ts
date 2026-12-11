@@ -9,6 +9,7 @@ import { DrizzleCustomerRepository } from '../repositories/drizzle/DrizzleCustom
 import { DrizzleMessageRepository } from '../repositories/drizzle/DrizzleMessageRepository';
 import { businesses, conversations, customers, messages } from '../db/schema';
 import type { KapsoInboundMessage } from '../lib/kapso/webhook';
+import type { ClientConfirmation, ClientNotifyResult } from '../lib/notifications/clientNotifier';
 
 neonTesting();
 
@@ -156,13 +157,137 @@ describe('WhatsAppService Integration Tests', () => {
 
     const stored = await new DrizzleMessageRepository(dbClient).findByWhatsappMessageId('wamid.test.1');
 
-    expect(agent.respond).toHaveBeenCalledWith({
-      businessId,
-      phone: OWNER_PHONE,
-      text: 'Cóbrale el resto a Brenda',
-      messageId: 'wamid.test.1',
-      receivedAt: stored!.createdAt,
-      conversationId: stored!.conversationId,
+    expect(agent.respond).toHaveBeenCalledWith(
+      {
+        businessId,
+        phone: OWNER_PHONE,
+        text: 'Cóbrale el resto a Brenda',
+        messageId: 'wamid.test.1',
+        receivedAt: stored!.createdAt,
+        conversationId: stored!.conversationId,
+      },
+      undefined
+    );
+  });
+
+  describe('client notices', () => {
+    const notice: ClientConfirmation = {
+      kind: 'appointment',
+      commitment: {
+        id: 7,
+        clientName: 'Lucía Pérez',
+        clientPhone: '6697654321',
+        service: 'Pedicure',
+        scheduledAt: new Date(Date.UTC(2026, 11, 8, 11, 0)),
+      },
+    };
+    let calls: string[];
+    let notifyClient: Mock<(input: ClientConfirmation) => Promise<ClientNotifyResult>>;
+
+    function buildWithNotifier() {
+      return new WhatsAppService({
+        businessId,
+        ownerPhone: OWNER_PHONE,
+        conversationRepository: new DrizzleConversationRepository(dbClient),
+        customerRepository: new DrizzleCustomerRepository(dbClient),
+        messageRepository: new DrizzleMessageRepository(dbClient),
+        messenger,
+        agent,
+        notifyClient,
+        log: () => {},
+      });
+    }
+
+    beforeEach(() => {
+      calls = [];
+      let replies = 0;
+      messenger.sendText.mockImplementation(async (_to, body) => {
+        calls.push(`owner:${body}`);
+        return { messageId: `wamid.reply.${++replies}` };
+      });
+      notifyClient = vi.fn(async () => {
+        calls.push('client');
+        return { status: 'sent', messageId: 'wamid.client' } as const;
+      });
+      agent.respond.mockImplementation(async (_input, hooks) => {
+        hooks?.onClientNotice?.(notice);
+        return 'Anoté: Lucía Pérez. La cita queda apartada.';
+      });
+    });
+
+    it('sends the owner reply first and the client notice second', async () => {
+      const result = await buildWithNotifier().handleInbound(inbound());
+
+      expect(result).toMatchObject({ status: 'replied' });
+      expect(calls).toEqual(['owner:Anoté: Lucía Pérez. La cita queda apartada.', 'client']);
+      expect(notifyClient).toHaveBeenCalledWith(notice);
+    });
+
+    it('sends a separate warning to the owner after the reply when the notice fails', async () => {
+      notifyClient.mockImplementation(async () => {
+        calls.push('client');
+        return { status: 'failed', error: 'send_failed', code: 131047 } as const;
+      });
+
+      await buildWithNotifier().handleInbound(inbound());
+
+      expect(calls).toEqual([
+        'owner:Anoté: Lucía Pérez. La cita queda apartada.',
+        'client',
+        'owner:No pude avisarle a Lucía Pérez por WhatsApp.',
+      ]);
+      expect(messenger.sendText).toHaveBeenLastCalledWith(
+        OWNER_PHONE,
+        'No pude avisarle a Lucía Pérez por WhatsApp.'
+      );
+    });
+
+    it('warns about an invalid destination', async () => {
+      notifyClient.mockResolvedValue({ status: 'failed', error: 'invalid_phone' });
+
+      await buildWithNotifier().handleInbound(inbound());
+
+      expect(messenger.sendText).toHaveBeenLastCalledWith(
+        OWNER_PHONE,
+        'No tengo un teléfono válido de Lucía Pérez, no pude avisarle.'
+      );
+    });
+
+    it('treats a throwing notifier as a failed notice', async () => {
+      notifyClient.mockRejectedValue(new Error('unexpected'));
+
+      const result = await buildWithNotifier().handleInbound(inbound());
+
+      expect(result).toMatchObject({ status: 'replied' });
+      expect(messenger.sendText).toHaveBeenLastCalledWith(
+        OWNER_PHONE,
+        'No pude avisarle a Lucía Pérez por WhatsApp.'
+      );
+    });
+
+    it('does not notify the client when the owner reply could not be sent', async () => {
+      messenger.sendText.mockRejectedValue(new Error('Kapso down'));
+
+      const result = await buildWithNotifier().handleInbound(inbound());
+
+      expect(result).toMatchObject({ status: 'reply_failed' });
+      expect(notifyClient).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing to the client when no notice was registered', async () => {
+      agent.respond.mockResolvedValue('¿Le mando el cobro del anticipo ($150)? Responde SÍ.');
+
+      await buildWithNotifier().handleInbound(inbound());
+
+      expect(notifyClient).not.toHaveBeenCalled();
+      expect(messenger.sendText).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes no hooks to the agent when no notifier is configured', async () => {
+      await service.handleInbound(inbound());
+
+      expect(agent.respond.mock.calls[0][1]).toBeUndefined();
+      expect(messenger.sendText).toHaveBeenCalledTimes(1);
     });
   });
 });

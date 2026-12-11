@@ -9,6 +9,7 @@ import { formatWeek, formatWhen, parseIsoWallTime } from './dates';
 import { toTenDigitPhone } from '../phone';
 import { capitalize, formatPesos, formatPhone } from './format';
 import type { LlmToolDeclaration } from './llm';
+import type { ClientConfirmation } from '../notifications/clientNotifier';
 
 /**
  * The tools the model may call.
@@ -106,7 +107,9 @@ const declareArgs = z.object({
   scheduled_at: z.string(),
   total_pesos: z.coerce.number(),
   deposit_pesos: z.coerce.number().default(0),
-  client_phone: z.string(),
+  // Optional here so a missing phone gets the 10-digit question, not a
+  // generic "missing data" reply.
+  client_phone: z.string().optional().default(''),
 });
 
 export interface ToolContext {
@@ -114,6 +117,8 @@ export interface ToolContext {
   message: OwnerMessage;
   /** Now, as wall time in the business timezone. */
   nowWall: Date;
+  /** Registers a client confirmation to send after the owner's reply. */
+  onClientNotice?: (notice: ClientConfirmation) => void;
 }
 
 export interface DeclareInput {
@@ -133,6 +138,8 @@ export interface AgentToolsDeps {
   /** Checks pending Pey transactions before answering `payment_status`. */
   refreshPayments?: () => Promise<unknown>;
 }
+
+const PHONE_REQUIRED = 'El celular de la clienta debe tener 10 dígitos. ¿Me lo pasas?';
 
 /**
  * The actions behind both the demo commands and the model's tool calls.
@@ -190,16 +197,31 @@ export class AgentTools {
     }
   }
 
+  /**
+   * Persists a commitment. With no deposit it is held right away, and the
+   * client's confirmation is registered (not sent): the caller sends it after
+   * this reply reaches the owner.
+   */
   async declare(input: DeclareInput, ctx: ToolContext): Promise<string> {
+    const clientPhone = toTenDigitPhone(input.clientPhone);
+    if (!clientPhone) {
+      return PHONE_REQUIRED;
+    }
+
     if (input.scheduledAt.getTime() <= ctx.nowWall.getTime()) {
       return 'Esa fecha ya pasó. ¿Para qué día y hora es la cita?';
     }
 
-    const commitment = await this.commitments.declare({ businessId: ctx.businessId, ...input });
+    const commitment = await this.commitments.declare({
+      businessId: ctx.businessId,
+      ...input,
+      clientPhone,
+    });
     const summary = summaryLine(commitment);
 
     if (commitment.depositAmountCents === 0) {
-      return `Anoté: ${summary}.\nLa cita queda confirmada.`;
+      ctx.onClientNotice?.({ kind: 'appointment', commitment });
+      return `Anoté: ${summary}.\nLa cita queda apartada.`;
     }
 
     await this.charges.draftCharge({ commitmentId: commitment.id, kind: 'deposit' });
@@ -352,7 +374,7 @@ export class AgentTools {
   private async declareFromModel(args: z.infer<typeof declareArgs>, ctx: ToolContext): Promise<string> {
     const clientPhone = toTenDigitPhone(args.client_phone);
     if (!clientPhone) {
-      return 'El celular de la clienta debe tener 10 dígitos. ¿Me lo pasas?';
+      return PHONE_REQUIRED;
     }
 
     const scheduledAt = parseIsoWallTime(args.scheduled_at);

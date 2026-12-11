@@ -13,6 +13,7 @@ import { ChargesService } from '../charges/service';
 import { CommitmentsService } from '../commitments/service';
 import { RelayAgent, type AgentInput } from './agent';
 import { TOOL_DECLARATIONS } from './tools';
+import type { ClientConfirmation } from '../notifications/clientNotifier';
 import type { LlmClient, LlmRequest, LlmResponse } from './llm';
 
 neonTesting();
@@ -186,6 +187,8 @@ describe('RelayAgent', () => {
       );
 
       expect(reply).toContain('sin anticipo');
+      expect(reply).toContain('La cita queda apartada.');
+      expect(reply).not.toContain('confirmada');
       expect((await onlyCommitment()).status).toBe('confirmed');
     });
 
@@ -432,6 +435,110 @@ describe('RelayAgent', () => {
       await agent.respond(say('SÍ'));
 
       expect(pushCalls()).toHaveLength(1);
+    });
+  });
+
+  describe('client notices', () => {
+    const NO_DEPOSIT = 'Lucía Pérez, pedicure mañana a las 11, son 300, sin anticipo, cel 669 765 4321';
+
+    function collectNotices() {
+      const notices: ClientConfirmation[] = [];
+      return { notices, hooks: { onClientNotice: (notice: ClientConfirmation) => notices.push(notice) } };
+    }
+
+    function modelDeclaring(overrides: Record<string, unknown> = {}) {
+      return llmReturning({
+        toolCalls: [
+          {
+            name: 'declare_commitment',
+            args: {
+              client_name: 'Sofía Ruiz',
+              service: 'gelish',
+              scheduled_at: '2026-12-11T13:00',
+              total_pesos: 250,
+              deposit_pesos: 0,
+              client_phone: '669 111 2233',
+              ...overrides,
+            },
+          },
+        ],
+      });
+    }
+
+    it('registers an appointment notice for a declaration with no deposit, without sending it', async () => {
+      const { notices, hooks } = collectNotices();
+
+      await buildAgent(llmThatMustNotBeCalled()).respond(say(NO_DEPOSIT), hooks);
+
+      const commitment = await onlyCommitment();
+      expect(notices).toHaveLength(1);
+      expect(notices[0]).toMatchObject({
+        kind: 'appointment',
+        commitment: { id: commitment.id, clientName: 'Lucía Pérez', clientPhone: '6697654321' },
+      });
+    });
+
+    it('registers no notice for a declaration with a deposit', async () => {
+      const { notices, hooks } = collectNotices();
+
+      await buildAgent(llmThatMustNotBeCalled()).respond(say(DECLARATION), hooks);
+
+      expect(await onlyCommitment()).toMatchObject({ status: 'draft' });
+      expect(notices).toEqual([]);
+    });
+
+    it('registers a notice for a zero-deposit declaration made through the model', async () => {
+      const { notices, hooks } = collectNotices();
+
+      await buildAgent(modelDeclaring()).respond(say('Agenda a Sofía el viernes a la 1, sin anticipo'), hooks);
+
+      expect(notices).toHaveLength(1);
+      expect(notices[0]).toMatchObject({ kind: 'appointment', commitment: { clientName: 'Sofía Ruiz' } });
+    });
+
+    it('declares a zero-deposit appointment without hooks and registers nothing', async () => {
+      const reply = await buildAgent(llmThatMustNotBeCalled()).respond(say(NO_DEPOSIT));
+
+      expect(reply).toContain('La cita queda apartada.');
+      expect((await onlyCommitment()).status).toBe('confirmed');
+    });
+
+    it.each([
+      ['a missing phone', { client_phone: undefined }],
+      ['an empty phone', { client_phone: '' }],
+      ['an invalid phone', { client_phone: '669 111 22' }],
+    ])('rejects %s with the 10-digit question and persists nothing', async (_label, overrides) => {
+      const { notices, hooks } = collectNotices();
+
+      const reply = await buildAgent(modelDeclaring(overrides)).respond(say('Agenda a Sofía'), hooks);
+
+      expect(reply).toBe('El celular de la clienta debe tener 10 dígitos. ¿Me lo pasas?');
+      expect(await commitmentRepository.findByBusinessId(businessId)).toHaveLength(0);
+      expect(notices).toEqual([]);
+    });
+
+    it('registers one notice per declaration when the model declares twice in one turn (documented risk)', async () => {
+      const { notices, hooks } = collectNotices();
+      const declaration = {
+        name: 'declare_commitment',
+        args: {
+          client_name: 'Sofía Ruiz',
+          service: 'gelish',
+          scheduled_at: '2026-12-11T13:00',
+          total_pesos: 250,
+          deposit_pesos: 0,
+          client_phone: '669 111 2233',
+        },
+      };
+
+      await buildAgent(llmReturning({ toolCalls: [declaration, declaration] })).respond(
+        say('Agenda a Sofía'),
+        hooks
+      );
+
+      // No storage guards this edge: each persisted commitment gets its notice.
+      expect(await commitmentRepository.findByBusinessId(businessId)).toHaveLength(2);
+      expect(notices).toHaveLength(2);
     });
   });
 

@@ -3,7 +3,7 @@ import { samePhone } from '../phone';
 import type { ChargesPort } from '../charges/service';
 import type { CommitmentsService } from '../commitments/service';
 import type { IMessageRepository } from '../../repositories/interfaces/IMessageRepository';
-import type { OwnerAgent, OwnerAgentInput } from '../../services/WhatsAppService';
+import type { OwnerAgent, OwnerAgentHooks, OwnerAgentInput } from '../../services/WhatsAppService';
 import { matchCommand, type Command } from './commands';
 import { toWallTime } from './dates';
 import type { LlmClient, LlmMessage } from './llm';
@@ -62,7 +62,12 @@ export class RelayAgent implements OwnerAgent {
     this.now = deps.now ?? (() => new Date());
   }
 
-  async respond(input: AgentInput): Promise<string> {
+  /**
+   * `hooks.onClientNotice` receives the client confirmations this turn
+   * produced; the caller sends them after the reply. Without hooks, nothing
+   * is registered (the jury console passes none).
+   */
+  async respond(input: AgentInput, hooks?: OwnerAgentHooks): Promise<string> {
     if (!samePhone(input.phone, this.ownerPhone)) {
       logEvent('agent.ignored', { phoneTag: phoneTag(input.phone), reason: 'not_owner' });
       return '';
@@ -77,6 +82,7 @@ export class RelayAgent implements OwnerAgent {
         text: input.text,
         receivedAt: input.receivedAt,
       },
+      onClientNotice: hooks?.onClientNotice,
     };
 
     const command = matchCommand(input.text, ctx.nowWall);
