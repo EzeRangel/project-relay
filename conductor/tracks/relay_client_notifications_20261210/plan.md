@@ -33,14 +33,16 @@ Scope: the real WhatsApp flow only. No `/demo` UI or state changes beyond one fa
 
 ## Phase 3: Declarations Without a Deposit
 
-- [ ] Task: Write failing tests in `lib/agent/agent.test.ts` for a zero-deposit declaration that registers a client notice and for a deposit declaration that does not
-- [ ] Task: Write a failing test proving a failed notification sends the warning after the owner reply
-- [ ] Task: Add a test proving a missing or invalid phone is rejected with `El celular de la clienta debe tener 10 dígitos. ¿Me lo pasas?` and persists nothing
-- [ ] Task: Change the owner's zero-deposit reply from `La cita queda confirmada.` to `La cita queda apartada.` and update its test
-- [ ] Task: Add optional `onClientNotice` hooks to `OwnerAgent.respond`, thread them through `RelayAgent` and `ToolContext`, and have `AgentTools.declare` register the notice only when `depositAmountCents === 0`
-- [ ] Task: In `WhatsAppService`, send the owner reply, then run the registered notices, then send the warning if a notice fails
-- [ ] Task: Confirm the jury console (`createConsoleAgent`) receives no hooks and its declaration sends nothing
-- [ ] Task: Conductor - User Manual Verification 'Phase 3: Declarations Without a Deposit' (Protocol in workflow.md)
+- [x] Task: Write failing tests in `lib/agent/agent.test.ts` for a zero-deposit declaration that registers a client notice and for a deposit declaration that does not [ec143f8]
+- [x] Task: Write a failing test proving a failed notification sends the warning after the owner reply [ec143f8]
+- [x] Task: Add a test proving a missing or invalid phone is rejected with `El celular de la clienta debe tener 10 dígitos. ¿Me lo pasas?` and persists nothing [ec143f8]
+- [x] Task: Change the owner's zero-deposit reply from `La cita queda confirmada.` to `La cita queda apartada.` and update its test [ec143f8]
+- [x] Task: Add optional `onClientNotice` hooks to `OwnerAgent.respond`, thread them through `RelayAgent` and `ToolContext`, and have `AgentTools.declare` register the notice only when `depositAmountCents === 0` [ec143f8]
+- [x] Task: In `WhatsAppService`, send the owner reply, then run the registered notices, then send the warning if a notice fails [ec143f8]
+- [x] Task: Confirm the jury console (`createConsoleAgent`) receives no hooks and its declaration sends nothing [ec143f8]
+- [x] Task: Conductor - User Manual Verification 'Phase 3: Declarations Without a Deposit' (Protocol in workflow.md)
+
+> Implementation note (Dec 11): `OwnerAgent.respond(input, hooks?)`; `WhatsAppService` passes hooks only when `notifyClient` is configured. `declare` re-validates the phone itself (both paths), and the model's `client_phone` is optional so a missing phone gets the 10-digit question. If the owner reply fails, registered notices are dropped and `client.notify.skipped` is logged (the risk in spec §12). Two `declare` calls in one turn produce two commitments and two notices; covered by a test, not solved.
 
 > The declaration is already persisted when the notice runs. The owner's reply is already sent, so a slow or failed client send never delays it. A failed send never undoes the commitment.
 
