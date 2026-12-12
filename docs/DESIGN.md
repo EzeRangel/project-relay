@@ -174,7 +174,7 @@ components:
 
 # Relay
 
-Este archivo sigue el formato [DESIGN.md](https://github.com/google-labs-code/design.md) (versión `alpha`). Los tokens del front matter son los valores normativos y la prosa explica cómo aplicarlos. Los nombres de los tokens son los mismos de `@relay-tokens.css` y `@tokens.json`. `primary` es un alias de `vino` que pide el formato. Para instalar los tokens en Next.js con Tailwind, lee `@HANDOFF.md`.
+Este archivo sigue el formato [DESIGN.md](https://github.com/google-labs-code/design.md) (versión `alpha`). Los tokens del front matter son los valores normativos y la prosa explica cómo aplicarlos. Los nombres de los tokens son los mismos de `@relay-tokens.css` y `@tokens.json`. `primary` es un alias de `vino` que pide el formato. Los tokens ya están instalados en `app/relay-tokens.css` y mapeados a Tailwind en `app/globals.css`.
 
 ## Overview
 
@@ -266,7 +266,7 @@ El logo es una burbuja de chat con una palomita, más la palabra "relay" en min�
 
 ## Components
 
-Los valores exactos están en `components` en el front matter. En `@HANDOFF.md` está la clase de Tailwind de cada componente.
+Los valores exactos están en `components` en el front matter. La clase de Tailwind de cada componente está en la lista siguiente.
 
 - **button-primary:** `bg-vino text-on-vino rounded-md h-11 px-4 font-semibold`. Va uno por pantalla.
 - **button-secondary:** `bg-surface border border-line text-noche rounded-md h-11 px-4 font-semibold`.

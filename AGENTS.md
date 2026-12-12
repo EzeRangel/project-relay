@@ -40,7 +40,7 @@ The visual system is defined in `docs/DESIGN.md` (normative tokens) and installe
 - `components/RelayLogo.tsx` — logo; use `onDark` over vino or noche.
 - `components/ui/*` — Relay primitives: Button, Card, StatusBadge, ChatBubble, PaymentNotification, PaymentRequest.
 - `components/ui/icons.tsx` — curated icon set. `outline` (2px) is the default; `line-duotone` is reserved for editorial blocks; `solid` only over a color fill.
-- `components/home/*` + `content/home.ts` — homepage sections and copy. Structure in `docs/HOME.md`; brand voice in `docs/design-system/BRANDBOOK.md`.
+- `components/home/*` + `content/home.ts` — homepage sections and copy. Brand voice in `docs/design-system/BRANDBOOK.md`.
 - `app/design/page.tsx` — living reference at `/design`.
 
 Rules:

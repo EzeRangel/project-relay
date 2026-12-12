@@ -1,6 +1,6 @@
 /**
  * Copy del home v0.1. Cambia el texto aquí sin tocar componentes.
- * Estructura y supuestos: docs/HOME.md.
+ * La estructura vive en `app/page.tsx` y `components/home/*`.
  */
 
 /** Número de WhatsApp de contacto, solo dígitos con código de país (p. ej. "5215512345678"). */
