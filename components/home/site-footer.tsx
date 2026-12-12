@@ -1,6 +1,10 @@
 import { RelayLogo } from "@/components/RelayLogo";
+import { IconCredit } from "@/components/ui/icon-credit";
 import { home } from "@/content/home";
 import { Container } from "./section";
+
+const linkClass =
+  "font-semibold text-vino-text underline-offset-4 hover:underline";
 
 export function SiteFooter() {
   const { credit, contact } = home.footer;
@@ -16,7 +20,7 @@ export function SiteFooter() {
               href={credit.href}
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-vino-text underline-offset-4 hover:underline"
+              className={linkClass}
             >
               {credit.name}
             </a>{" "}
@@ -29,6 +33,7 @@ export function SiteFooter() {
         >
           {contact.label}
         </a>
+        <IconCredit className="w-full" />
       </Container>
     </footer>
   );

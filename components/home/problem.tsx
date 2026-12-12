@@ -1,12 +1,19 @@
-import { CalendarX, ImageOff, Landmark, type LucideIcon } from "lucide-react";
+import {
+  BankDuotoneIcon,
+  CalendarXDuotoneIcon,
+  GalleryOffDuotoneIcon,
+} from "@/components/ui/icons";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { home } from "@/content/home";
 import { Container, Section, SectionTitle } from "./section";
 
-const ICONS: Record<(typeof home.problem.cards)[number]["icon"], LucideIcon> = {
-  "image-off": ImageOff,
-  landmark: Landmark,
-  "calendar-x": CalendarX,
+const ICONS: Record<
+  (typeof home.problem.cards)[number]["icon"],
+  typeof BankDuotoneIcon
+> = {
+  "image-off": GalleryOffDuotoneIcon,
+  landmark: BankDuotoneIcon,
+  "calendar-x": CalendarXDuotoneIcon,
 };
 
 export function Problem() {
@@ -26,8 +33,10 @@ export function Problem() {
               <Card key={card.title} className="flex flex-col gap-2.5 p-6">
                 <Icon
                   aria-hidden="true"
-                  className="size-6 text-vino-text"
+                  size={40}
                   strokeWidth={2}
+                  secondaryOpacity={0.5}
+                  className="text-vino-text"
                 />
                 <CardTitle>{card.title}</CardTitle>
                 <CardDescription>{card.body}</CardDescription>

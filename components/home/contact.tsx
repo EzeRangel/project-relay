@@ -1,5 +1,5 @@
-import { MessageCircle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { ChatRoundLineIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { home } from "@/content/home";
 import { Container, Section, SectionTitle } from "./section";
@@ -22,7 +22,7 @@ export function Contact() {
               {...(external && { target: "_blank", rel: "noreferrer" })}
               className={cn(buttonVariants({ variant: "primary" }), "h-13 px-6")}
             >
-              <MessageCircle aria-hidden="true" className="size-5" />
+              <ChatRoundLineIcon aria-hidden="true" className="size-6" />
               {cta.label}
             </a>
             <p className="text-label font-normal text-ink-muted">{note}</p>

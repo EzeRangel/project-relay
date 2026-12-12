@@ -1,5 +1,5 @@
-import { Check, CodeXml } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { CheckSolidIcon, CodeIcon } from "@/components/ui/icons";
 import { StatusBadge, type Status } from "@/components/ui/status-badge";
 import { home } from "@/content/home";
 import { Container, Section, SectionTitle } from "./section";
@@ -60,7 +60,7 @@ export function Inside() {
                 rel="noreferrer"
                 className={buttonVariants({ variant: "secondary" })}
               >
-                <CodeXml aria-hidden="true" className="size-[18px]" />
+                <CodeIcon aria-hidden="true" className="size-5" />
                 {repoLabel}
               </a>
             )}
@@ -75,7 +75,7 @@ export function Inside() {
                     aria-hidden="true"
                     className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-sm bg-salvia text-on-fill"
                   >
-                    <Check className="size-3.5" strokeWidth={3} />
+                    <CheckSolidIcon className="size-4" />
                   </span>
                   {item}
                 </li>

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { RelayLogo } from "@/components/RelayLogo";
 import { DemoBoard } from "@/components/demo/demo-board";
 import { DemoVideo } from "@/components/demo/demo-video";
 import { Container } from "@/components/home/section";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { IconCredit } from "@/components/ui/icon-credit";
+import { ArrowLeftIcon } from "@/components/ui/icons";
 import { CONSOLE_CLIENT, CONSOLE_COMMANDS } from "@/lib/demo/commands";
 
 export const metadata: Metadata = {
@@ -33,7 +34,7 @@ export default function DemoPage() {
             <RelayLogo size={28} />
           </Link>
           <Link href="/" className={buttonVariants({ variant: "tertiary" })}>
-            <ArrowLeft aria-hidden="true" className="size-4" />
+            <ArrowLeftIcon aria-hidden="true" className="size-[18px]" />
             Volver al inicio
           </Link>
         </Container>
@@ -58,6 +59,12 @@ export default function DemoPage() {
           <DemoBoard commands={commands} consoleClient={CONSOLE_CLIENT} />
         </Container>
       </main>
+
+      <footer className="border-t border-line">
+        <Container className="py-4">
+          <IconCredit />
+        </Container>
+      </footer>
     </>
   );
 }

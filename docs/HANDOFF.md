@@ -60,6 +60,6 @@ Los estados llevan un punto de 8px en `currentColor` antes del texto. En Tailwin
 - **Belanosima** solo para titulares, montos y el logo (700; 600 en títulos de tarjeta). Todo lo demás en Inter.
 - Radios: `rounded-sm` 6px, `rounded-md` 12px (botones, tarjetas), `rounded-lg` 20px (burbujas, CoDi), `rounded-full` para estados. En v4 estos reemplazan los valores por defecto de Tailwind a propósito.
 - Espaciado: la escala por defecto de Tailwind ya coincide (1=4px, 2=8px, 3=12px, 4=16px, 6=24px, 8=32px).
-- Sin emoji en la interfaz, sin degradados. Íconos de trazo 2px (lucide-react encaja).
+- Sin emoji en la interfaz, sin degradados. Íconos de trazo 2px con esquinas suaves (Solar Icons `outline`, curados en `components/ui/icons.tsx`). `line-duotone` solo en bloques editoriales y `solid` solo sobre un relleno de color.
 - **Copy neutro en género:** “tu cliente”, “tu negocio”. Ejemplos de demo en pares: Ana (acrílicas, Uñas Lupita) y Jorge (corte y barba, Barbería Don Beto).
 - Estados en texto: “Esperando aprobación”, “Anticipo pagado”, “Cobro vencido”, “Rechazado”. Confirmación: “Ana pagó $150.00. Lugar apartado.”

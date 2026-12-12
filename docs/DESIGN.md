@@ -249,7 +249,7 @@ En CSS la variable es `--elevation-card` y en Tailwind la clase es `shadow-card`
 - **lg (20px):** burbujas de chat, la notificación de cobro y los bloques de portada.
 - **pill (999px):** estados en píldora (`rounded-full`).
 
-Las burbujas tienen la esquina del lado del emisor recortada a `sm`: la del negocio abajo a la derecha y la de Relay abajo a la izquierda. Los íconos son de trazo de 2px (lucide-react encaja).
+Las burbujas tienen la esquina del lado del emisor recortada a `sm`: la del negocio abajo a la derecha y la de Relay abajo a la izquierda. Los íconos son de trazo de 2px con esquinas suaves (Solar Icons `outline`, curados en `components/ui/icons.tsx`). El estilo `line-duotone` se reserva para bloques editoriales y `solid` solo para glifos sobre un relleno de color.
 
 El logo es una burbuja de chat con una palomita, más la palabra "relay" en minúsculas. Úsalo siempre como `@RelayLogo.tsx` (`<RelayLogo size={28} />`, con `onDark` sobre vino o noche) y el símbolo suelto desde `@public/relay-mark.svg`.
 

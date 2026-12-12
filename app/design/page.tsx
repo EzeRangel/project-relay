@@ -5,6 +5,16 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { ChatBubble } from "@/components/ui/chat-bubble";
 import { PaymentNotification } from "@/components/ui/payment-notification";
 import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  ArrowLeftIcon,
+  BankDuotoneIcon,
+  BankIcon,
+  CalendarXIcon,
+  ChatRoundLineIcon,
+  CheckSolidIcon,
+  CodeIcon,
+  GalleryOffIcon,
+} from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -38,6 +48,15 @@ const COLORS = [
   { name: "Salvia", token: "salvia", value: "#87a878", className: "bg-salvia" },
   { name: "Coral", token: "coral", value: "#d44d5c", className: "bg-coral" },
 ];
+
+const ICONS = [
+  { name: "Volver", Icon: ArrowLeftIcon },
+  { name: "Banco", Icon: BankIcon },
+  { name: "Cita cancelada", Icon: CalendarXIcon },
+  { name: "Chat", Icon: ChatRoundLineIcon },
+  { name: "Código", Icon: CodeIcon },
+  { name: "Captura inválida", Icon: GalleryOffIcon },
+] as const;
 
 export default function DesignPage() {
   return (
@@ -192,6 +211,63 @@ export default function DesignPage() {
             <p className="text-body text-ink-muted">
               La notificación de cobro es lo único que lleva `shadow-card`.
             </p>
+          </div>
+        </div>
+      </Section>
+
+      <Section
+        title="Iconos"
+        description="Solar Icons: esquinas suaves sobre una retícula de 20px en un lienzo de 24px. `outline` es el default de la interfaz; `line-duotone` se reserva para bloques editoriales y `solid` solo para glifos sobre un relleno de color."
+      >
+        <div className="flex flex-col gap-8">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {ICONS.map(({ name, Icon }) => (
+              <div
+                key={name}
+                className="flex items-center gap-3 rounded-md border border-line bg-surface p-4"
+              >
+                <Icon size={28} className="text-vino-text" />
+                <span className="text-label font-normal text-ink-muted">
+                  {name}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-end gap-7">
+            {[16, 20, 24, 32, 40].map((size) => (
+              <div key={size} className="flex flex-col items-center gap-2">
+                <BankIcon size={size} className="text-vino-text" />
+                <span className="text-label font-normal text-ink-muted">
+                  {size}px
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6 rounded-md border border-line bg-surface p-5">
+            <div className="flex items-center gap-3">
+              <BankDuotoneIcon
+                size={40}
+                strokeWidth={2}
+                secondaryOpacity={0.5}
+                className="text-vino-text"
+              />
+              <span className="text-label font-normal text-ink-muted">
+                line-duotone · 40px
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="inline-flex size-8 items-center justify-center rounded-full bg-salvia text-on-fill"
+              >
+                <CheckSolidIcon className="size-4" />
+              </span>
+              <span className="text-label font-normal text-ink-muted">
+                solid · 16px
+              </span>
+            </div>
           </div>
         </div>
       </Section>
