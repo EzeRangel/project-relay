@@ -80,13 +80,15 @@ export function Inside() {
                   {item}
                 </li>
               ))}
-              <li className="flex items-center gap-2.5 text-body text-ink-muted">
-                <span
-                  aria-hidden="true"
-                  className="size-[22px] shrink-0 rounded-sm border border-ink-muted"
-                />
-                {next}
-              </li>
+              {next && (
+                <li className="flex items-center gap-2.5 text-body text-ink-muted">
+                  <span
+                    aria-hidden="true"
+                    className="size-[22px] shrink-0 rounded-sm border border-ink-muted"
+                  />
+                  {next}
+                </li>
+              )}
             </ul>
           </div>
         </div>

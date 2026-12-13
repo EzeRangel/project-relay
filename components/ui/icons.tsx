@@ -9,11 +9,12 @@
  * Estilos:
  * - `outline`: trazo equivalente a 2px. Es el default de la interfaz.
  * - `duotone`: trazo de 2px con una segunda capa tenue. Solo en bloques
- *   editoriales (tarjetas del problema, estados vacíos).
+ *   editoriales (estados vacíos).
  * - `solid`: relleno sólido. Solo sobre un relleno de color, como la
  *   palomita de pago confirmado.
  */
 
+export { AltArrowDownIcon } from "@solar-icons/react/outline/alt-arrow-down";
 export { ArrowLeftIcon } from "@solar-icons/react/outline/arrow-left";
 export { BankIcon } from "@solar-icons/react/outline/bank";
 export { CalendarXIcon } from "@solar-icons/react/outline/calendar-x";
@@ -22,7 +23,5 @@ export { CodeIcon } from "@solar-icons/react/outline/code";
 export { GalleryOffIcon } from "@solar-icons/react/outline/gallery-off";
 
 export { BankIcon as BankDuotoneIcon } from "@solar-icons/react/line-duotone/bank";
-export { CalendarXIcon as CalendarXDuotoneIcon } from "@solar-icons/react/line-duotone/calendar-x";
-export { GalleryOffIcon as GalleryOffDuotoneIcon } from "@solar-icons/react/line-duotone/gallery-off";
 
 export { CheckIcon as CheckSolidIcon } from "@solar-icons/react/bold/check";

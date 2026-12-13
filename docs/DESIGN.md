@@ -180,7 +180,7 @@ Este archivo sigue el formato [DESIGN.md](https://github.com/google-labs-code/de
 
 Relay cobra el anticipo de una cita por WhatsApp. El negocio escribe la cita en un chat y su cliente paga desde su app bancaria. Relay avisa al negocio cuando el banco confirma el pago, así que nadie tiene que revisar capturas de pantalla.
 
-Relay es para negocios con citas, sobre todo salones de uñas y barberías. La marca es equilibrada en género: sirve igual a un salón de uñas que a una barbería, y los ejemplos siempre van en par (Ana en Uñas Lupita, Jorge en Barbería Don Beto).
+Relay es para negocios con citas, sobre todo salones de uñas y barberías. La marca es equilibrada en género: sirve igual a un salón de uñas que a una barbería, y los ejemplos siempre van en par (Ana en Sun & Sea Nails, Jorge en Barbería de la Costa).
 
 La base es la paleta Winey (vino, noche, crema, arcilla). El verde salvia de la paleta Greenery solo significa "pagado". La tipografía combina Belanosima, redondeada y con carácter, para el logo y los títulos, con Inter para todo el texto. La interfaz es cálida y plana: fondos crema, tarjetas claras con borde de 1px y una sola sombra para lo que flota.
 
@@ -256,8 +256,8 @@ El logo es una burbuja de chat con una palomita, más la palabra "relay" en min�
 ## Voice & Content Strategy
 
 - **Tono:** descriptivo y concreto, al estilo de Julian Shapiro. Dice qué hace Relay y qué gana el negocio, sin slogans.
-- **Persona y género:** segunda persona y lenguaje neutro: "tu cliente", "tu negocio". Los ejemplos van siempre en par: Ana (acrílicas, Uñas Lupita) y Jorge (corte y barba, Barbería Don Beto).
-- **Mensaje principal:** el tagline es "Cobra el anticipo de tus citas desde WhatsApp." y el subheader es "Tu cliente paga desde su app bancaria. Sin capturas ni transferencias falsas."
+- **Persona y género:** segunda persona y lenguaje neutro: "tu cliente", "tu negocio". Los ejemplos van siempre en par: Ana (acrílicas, Sun & Sea Nails) y Jorge (corte y barba, Barbería de la Costa).
+- **Mensaje principal:** el tagline es "Cobra el anticipo de tus citas desde WhatsApp." y el subheader es "Escribes la cita en el chat, tu cliente aprueba el pago en su app bancaria y te avisamos cuando el banco lo confirma. Sin capturas ni transferencias falsas."
 - **CoDi:** no es el diferenciador, así que no va en el titular, el subheader ni los títulos. Solo aparece en notas técnicas.
 - **Estados:** "Esperando aprobación", "Anticipo pagado", "Cobro vencido" y "Rechazado".
 - **Confirmación:** "Ana pagó $150.00. Lugar apartado."

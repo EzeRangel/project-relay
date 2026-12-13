@@ -181,7 +181,7 @@ export default function DesignPage() {
           <Card className="flex flex-col gap-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col gap-1">
-                <CardTitle>Ana · Uñas Lupita</CardTitle>
+                <CardTitle>Ana · Sun & Sea Nails</CardTitle>
                 <CardDescription>
                   Jueves 4:00 · Acrílicas · $600.00
                 </CardDescription>

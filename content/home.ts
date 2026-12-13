@@ -37,7 +37,7 @@ export const home = {
     secondary: { label: "Ver cómo funciona", href: "#como-funciona" },
     note: "Muy pronto. Estamos abriendo con pocos negocios.",
     conversation: {
-      business: "Uñas Lupita",
+      business: "Sun & Sea Nails",
       request: "Ana, acrílicas el jueves a las 5, son 450, anticipo de 150",
       reply:
         "Listo. Le mandé a Ana la solicitud de $150.00. Te aviso cuando pague.",
@@ -52,57 +52,224 @@ export const home = {
     },
   },
 
-  problem: {
-    title: "Hoy apartar una cita depende de una captura de pantalla.",
+  features: {
+    title: "Todo pasa en el chat que ya usas.",
+    /** `{business}` se reemplaza por el negocio elegido. */
     intro:
-      "Pides el anticipo, tu cliente te manda una foto de la transferencia y tú tienes que abrir el banco para ver si de verdad llegó. Entre cita y cita, eso se acumula.",
-    cards: [
+      "Hoy pides el anticipo, tu cliente te manda una foto de la transferencia y tú abres el banco para ver si de verdad llegó. Con Relay, así se ve una semana de {business}, del primer mensaje al corte del sábado.",
+    switchLabel: "Ver la semana de",
+    /** Una nota por paso de la semana. `{name}` es el cliente del ejemplo. */
+    notes: [
       {
-        icon: "image-off",
-        title: "Capturas que no prueban nada",
-        body: "Una imagen se edita en segundos. La única prueba es que el dinero esté en tu cuenta.",
+        title: "Escribes la cita como se la dirías a tu asistente.",
+        body: "Nombre, servicio, día, hora, precio y anticipo, en tus palabras y en el orden que quieras. Relay arma el cobro sin formularios ni otra app que aprender. Si falta un dato, como el celular, te lo pregunta.",
+        question: "¿Y si Relay entiende mal?",
+        answer:
+          "Antes de cobrar te muestra el resumen con el servicio, la hora y los montos. No se manda nada hasta que respondes SÍ.",
       },
       {
-        icon: "landmark",
-        title: "Revisar el banco a cada rato",
-        body: "Cada anticipo es abrir la app, buscar el movimiento y contestar el mensaje.",
+        title: "Tu cliente paga desde su banco, sin descargar nada.",
+        body: "A {name} le llega una solicitud por el monto exacto, a nombre de tu negocio, y la aprueba con su huella. No crea una cuenta ni copia datos bancarios.",
+        question: "¿Y si su banco no tiene esa opción?",
+        answer:
+          "Relay te da un link para que pague con CoDi o con tarjeta. Si el cobro vence, le mandas uno nuevo desde el mismo chat.",
       },
       {
-        icon: "calendar-x",
-        title: "Lugares apartados sin anticipo",
-        body: "Si el pago no se cierra en el momento, la cita queda en el aire y a veces nadie llega.",
-      },
-    ],
-  },
-
-  howItWorks: {
-    title: "Tres mensajes y el lugar queda apartado.",
-    example: {
-      request: "Ana, acrílicas el jueves a las 5, son 450, anticipo de 150",
-      business: "Uñas Lupita",
-      amount: "$150.00",
-      concept: "Anticipo acrílicas · jue 5:00 p. m.",
-      confirmation: { lead: "Ana pagó $150.00.", rest: "Lugar apartado." },
-    },
-    steps: [
-      {
-        label: "Paso 1",
-        title: "Escribes la cita en WhatsApp.",
-        body: "Como se la escribirías a tu asistente: nombre, servicio, día, hora y anticipo. Relay entiende el mensaje y arma el cobro.",
+        title: "Sabes que pagó porque lo confirma el banco.",
+        body: "Relay te avisa en el chat en cuanto el banco confirma el pago, no cuando alguien manda una foto. {name} recibe por WhatsApp la confirmación de su lugar.",
+        question: "¿El dinero pasa por Relay?",
+        answer: "No. El anticipo llega directo a tu cuenta.",
       },
       {
-        label: "Paso 2",
-        title: "Tu cliente aprueba el pago en su app bancaria.",
-        body: "Le llega una solicitud de cobro por el monto exacto y la aprueba con un toque. Si no le llega, puede pagar con un QR.",
+        title: "Cobras el resto con un mensaje.",
+        body: "Al terminar la cita escribes «Cóbrale el resto a {name}». Relay ya sabe cuánto falta, así que no sacas cuentas ni buscas el anticipo en la libreta.",
+        question: "¿Y si cancela?",
+        answer: "Escribes «{name} canceló» y Relay cancela su cita.",
       },
       {
-        label: "Paso 3",
-        title: "Te avisamos cuando el dinero llega.",
-        body: "No cuando alguien manda una foto: cuando el banco confirma.",
+        title: "Sabes cómo va tu semana sin abrir la libreta.",
+        body: "Le preguntas a Relay cómo vas y te dice cuánto cobraste, cuánto falta y quién te debe. También cuántos lugares quedaron apartados con anticipo en vez de quedar en el aire.",
+        question: "¿Necesito una computadora?",
+        answer: "No. Todo pasa en el WhatsApp que ya usas en tu celular.",
       },
     ],
-    footnote:
-      "Los pagos usan CoDi, el sistema de cobros digitales de Banxico. El dinero llega directo a tu cuenta.",
+    /** La misma semana en dos negocios: los ejemplos siempre van en par. */
+    weeks: [
+      {
+        id: "nails",
+        business: "Sun & Sea Nails",
+        name: "Ana",
+        steps: [
+          {
+            day: "Lunes",
+            time: "10:14 a. m.",
+            messages: [
+              {
+                kind: "business",
+                text: "Ana, acrílicas el jueves a las 5, son 450, anticipo de 150. Su cel es 667 123 4567",
+              },
+              {
+                kind: "relay",
+                text: "Acrílicas para Ana, jueves 5:00 p. m. Total $450.00, anticipo $150.00. ¿Le mando el cobro? Responde SÍ.",
+              },
+              { kind: "business", text: "SÍ" },
+              { kind: "relay", text: "Listo. Te aviso cuando Ana pague." },
+            ],
+          },
+          {
+            day: "Lunes",
+            time: "10:15 a. m.",
+            messages: [
+              {
+                kind: "bank",
+                label: "En el banco de Ana",
+                amount: "$150.00",
+                concept: "Anticipo acrílicas · jue 5:00 p. m.",
+              },
+            ],
+          },
+          {
+            day: "Lunes",
+            time: "10:21 a. m.",
+            messages: [
+              {
+                kind: "paid",
+                lead: "Ana pagó $150.00.",
+                rest: "Lugar apartado.",
+                detail: "Acrílicas, jueves 5:00 p. m.",
+              },
+              {
+                kind: "client",
+                label: "En el WhatsApp de Ana",
+                text: "Tu lugar quedó apartado: acrílicas, jueves 5:00 p. m. Recibimos tu anticipo de $150.00.",
+              },
+            ],
+          },
+          {
+            day: "Jueves",
+            time: "6:40 p. m.",
+            messages: [
+              { kind: "business", text: "Cóbrale el resto a Ana" },
+              {
+                kind: "relay",
+                text: "Le cobro a Ana $300.00 del saldo de acrílicas. ¿Le mando el cobro? Responde SÍ.",
+              },
+              { kind: "business", text: "SÍ" },
+              {
+                kind: "paid",
+                lead: "Ana pagó $300.00.",
+                rest: "Cita liquidada.",
+                detail: "Acrílicas, jueves 5:00 p. m.",
+              },
+            ],
+          },
+          {
+            day: "Sábado",
+            time: "8:00 p. m.",
+            messages: [
+              { kind: "business", text: "¿Cómo voy esta semana?" },
+              {
+                kind: "summary",
+                title: "Tu semana hasta hoy",
+                rows: [
+                  { label: "Cobrado", value: "$2,350.00" },
+                  { label: "Por cobrar", value: "$400.00" },
+                  { label: "Faltas evitadas", value: "3" },
+                  { label: "Te deben", value: "Sofía $250.00, Mariana $150.00" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "barber",
+        business: "Barbería de la Costa",
+        name: "Jorge",
+        steps: [
+          {
+            day: "Miércoles",
+            time: "4:02 p. m.",
+            messages: [
+              {
+                kind: "business",
+                text: "Jorge, corte y barba el sábado a las 11, son 250, anticipo de 100. Su cel es 667 765 4321",
+              },
+              {
+                kind: "relay",
+                text: "Corte y barba para Jorge, sábado 11:00 a. m. Total $250.00, anticipo $100.00. ¿Le mando el cobro? Responde SÍ.",
+              },
+              { kind: "business", text: "SÍ" },
+              { kind: "relay", text: "Listo. Te aviso cuando Jorge pague." },
+            ],
+          },
+          {
+            day: "Miércoles",
+            time: "4:03 p. m.",
+            messages: [
+              {
+                kind: "bank",
+                label: "En el banco de Jorge",
+                amount: "$100.00",
+                concept: "Anticipo corte y barba · sáb 11:00 a. m.",
+              },
+            ],
+          },
+          {
+            day: "Miércoles",
+            time: "4:09 p. m.",
+            messages: [
+              {
+                kind: "paid",
+                lead: "Jorge pagó $100.00.",
+                rest: "Lugar apartado.",
+                detail: "Corte y barba, sábado 11:00 a. m.",
+              },
+              {
+                kind: "client",
+                label: "En el WhatsApp de Jorge",
+                text: "Tu lugar quedó apartado: corte y barba, sábado 11:00 a. m. Recibimos tu anticipo de $100.00.",
+              },
+            ],
+          },
+          {
+            day: "Sábado",
+            time: "12:05 p. m.",
+            messages: [
+              { kind: "business", text: "Cóbrale el resto a Jorge" },
+              {
+                kind: "relay",
+                text: "Le cobro a Jorge $150.00 del saldo de corte y barba. ¿Le mando el cobro? Responde SÍ.",
+              },
+              { kind: "business", text: "SÍ" },
+              {
+                kind: "paid",
+                lead: "Jorge pagó $150.00.",
+                rest: "Cita liquidada.",
+                detail: "Corte y barba, sábado 11:00 a. m.",
+              },
+            ],
+          },
+          {
+            day: "Sábado",
+            time: "8:00 p. m.",
+            messages: [
+              { kind: "business", text: "¿Cómo voy esta semana?" },
+              {
+                kind: "summary",
+                title: "Tu semana hasta hoy",
+                rows: [
+                  { label: "Cobrado", value: "$3,120.00" },
+                  { label: "Por cobrar", value: "$370.00" },
+                  { label: "Faltas evitadas", value: "4" },
+                  { label: "Te deben", value: "Luis $150.00, Carlos $220.00" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
   },
 
   inside: {
@@ -126,8 +293,10 @@ export const home = {
       "Confirmar el pago con los webhooks de pey",
       "Avisar al negocio por WhatsApp",
       "QR de respaldo",
+      "Confirmar la cita al cliente por WhatsApp",
     ],
-    next: "Lo que sigue: confirmación por WhatsApp al cliente",
+    /** Vacío oculta la línea de lo que sigue. */
+    next: "",
     /** Vacío oculta el botón [S5]. */
     repoUrl: "https://github.com/EzeRangel/project-relay",
     repoLabel: "Ver el repo",
