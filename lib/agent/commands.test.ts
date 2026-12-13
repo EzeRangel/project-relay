@@ -37,6 +37,19 @@ describe('matchCommand', () => {
     });
   });
 
+  it('reads "en la mañana" as the morning, not as tomorrow', () => {
+    const command = matchCommand(
+      'Ana Gómez, acrílicas el viernes en la mañana a las 10, son 450, sin anticipo, cel 6691234567',
+      MONDAY_10AM
+    );
+
+    expect(command).toMatchObject({
+      kind: 'declare',
+      service: 'Acrílicas',
+      scheduledAt: new Date('2026-12-11T10:00:00Z'),
+    });
+  });
+
   it('leaves an incomplete declaration to the model', () => {
     expect(matchCommand('Ana Gómez, acrílicas el jueves a las 5, son 450', MONDAY_10AM)).toBeNull();
   });

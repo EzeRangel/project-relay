@@ -18,6 +18,9 @@ const WEEKDAYS: Record<string, number> = {
   sabado: 6,
 };
 
+/** "de la mañana", "en la mañana", "por la mañana": a part of the day, not tomorrow. */
+const MORNING = /\b(?:de|en|por) la manana\b/g;
+
 const SHORT_WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const SHORT_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -65,7 +68,7 @@ export function parseWhen(text: string, nowWall: Date): Date | null {
   }
 
   const today = startOfDay(nowWall);
-  const withoutMorning = normalized.replace(/de la manana/g, '');
+  const withoutMorning = normalized.replace(MORNING, '');
   let day: Date | null = null;
 
   if (/\bpasado manana\b/.test(withoutMorning)) {
@@ -94,7 +97,7 @@ export function parseWhen(text: string, nowWall: Date): Date | null {
 
 function parseTime(normalized: string): { minutes: number } | null {
   const match = normalized.match(
-    /\ba (?:las|la)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.|de la manana|de la tarde|de la noche)?/
+    /\ba (?:las|la)\s+(\d{1,2})(?::(\d{2}))?\s*([ap]\.?\s?m\.?(?![a-z])|(?:de|en|por) la (?:manana|tarde|noche))?/
   );
 
   if (!match) {
@@ -103,15 +106,17 @@ function parseTime(normalized: string): { minutes: number } | null {
 
   let hour = Number(match[1]);
   const minute = match[2] ? Number(match[2]) : 0;
-  const meridiem = match[3] ?? '';
+  // "el viernes en la mañana a las 7": the part of the day may come first.
+  const meridiem =
+    match[3] ?? normalized.match(/\b(?:de|en|por) la (?:manana|tarde|noche)\b/)?.[0] ?? '';
 
   if (hour > 23 || minute > 59) {
     return null;
   }
 
-  if (/pm|p\.m\.|tarde|noche/.test(meridiem)) {
+  if (/^p\.?\s?m|tarde|noche/.test(meridiem)) {
     if (hour < 12) hour += 12;
-  } else if (/am|a\.m\.|manana/.test(meridiem)) {
+  } else if (/^a\.?\s?m|manana/.test(meridiem)) {
     if (hour === 12) hour = 0;
   } else if (hour >= 1 && hour <= 7) {
     hour += 12;

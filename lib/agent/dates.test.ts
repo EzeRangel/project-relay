@@ -25,6 +25,13 @@ describe('parseWhen', () => {
     ['pasado mañana a las 9 am', '2026-12-09T09:00:00'],
     ['el miercoles a las 17', '2026-12-09T17:00:00'],
     ['el sábado a las 12', '2026-12-12T12:00:00'],
+    ['el viernes en la mañana a las 10', '2026-12-11T10:00:00'],
+    ['el viernes por la mañana a las 10', '2026-12-11T10:00:00'],
+    ['el jueves a las 7 en la mañana', '2026-12-10T07:00:00'],
+    ['mañana en la mañana a las 9', '2026-12-08T09:00:00'],
+    ['hoy en la noche a las 8', '2026-12-07T20:00:00'],
+    ['el jueves a las 8 p. m.', '2026-12-10T20:00:00'],
+    ['el jueves a las 11 a. m.', '2026-12-10T11:00:00'],
   ])('reads %j', (text, expected) => {
     expect(parseWhen(text, MONDAY_10AM)).toEqual(wall(expected));
   });
