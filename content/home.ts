@@ -272,32 +272,69 @@ export const home = {
     ],
   },
 
+  /** Sección para el hackatón. Se reemplaza por una de producto después. */
   inside: {
-    eyebrow: "v0.1",
-    title: "Cómo funciona por dentro.",
+    title: "La misma cita, por dentro.",
     intro:
-      "Relay conecta WhatsApp con la API de cobros de pey. El negocio nunca sale del chat y el cliente nunca sale de su banco.",
-    flow: [
-      "El negocio manda la cita por WhatsApp, en formato libre.",
-      "Un LLM extrae cliente, servicio, fecha, hora y monto. Relay registra el compromiso.",
-      "Relay crea un cobro CoDi con la API de pey.",
-      "El cliente lo aprueba en su app bancaria o paga con el QR de respaldo.",
-      "pey llama al webhook de Relay cuando el pago se confirma.",
-      "Relay actualiza el estado y avisa al negocio por WhatsApp.",
+      "El mensaje de Ana, del WhatsApp del negocio al banco y de regreso. Relay conecta WhatsApp con la API de cobros CoDi de pey: el negocio nunca sale del chat y el cliente nunca sale de su banco.",
+    /** Columnas del diagrama de secuencia, en orden. */
+    lanes: [
+      { id: "business", name: "Negocio", sub: "WhatsApp por Kapso" },
+      { id: "relay", name: "Relay", sub: "Next.js y Postgres" },
+      { id: "model", name: "Gemini", sub: "Entiende el mensaje" },
+      { id: "pey", name: "pey", sub: "Cobros CoDi" },
+      { id: "client", name: "Ana", sub: "Banco y WhatsApp" },
+    ],
+    /** Cada paso es una flecha. `note` va en gris después de `label`. */
+    sequence: [
+      { from: "business", to: "relay", label: "«Ana, acrílicas el jueves a las 5, son 450…»" },
+      { from: "relay", to: "model", label: "Interpreta el mensaje" },
+      { from: "model", to: "relay", label: "declare_commitment", note: ": cliente, servicio, fecha y montos" },
+      { from: "relay", to: "business", label: "Resumen y «Responde SÍ»" },
+      { from: "business", to: "relay", label: "«SÍ»", note: ", resuelto por regla, sin modelo" },
+      { from: "relay", to: "pey", label: "Cobro por $150.00", note: ", montos leídos de la base" },
+      { from: "pey", to: "client", label: "Solicitud de cobro" },
+      { from: "client", to: "pey", label: "Aprueba con su huella" },
+      { from: "pey", to: "relay", label: "Webhook: pago confirmado" },
+      { from: "relay", to: "business", label: "«Ana pagó $150.00. Lugar apartado.»" },
+      { from: "relay", to: "client", label: "Confirmación de su lugar por WhatsApp" },
+    ],
+    decisionsTitle: "Cuatro decisiones del sistema",
+    decisions: [
+      {
+        title: "El modelo interpreta, no decide.",
+        body: "Gemini corre a temperatura 0: elige una herramienta y extrae los datos del mensaje. Los montos y teléfonos de cada cobro se leen de la base de datos en ese momento, nunca de la respuesta del modelo.",
+      },
+      {
+        title: "Nada se cobra sin el SÍ del negocio.",
+        body: "El modelo no tiene ninguna herramienta para confirmar un cobro. Solo el SÍ del negocio, después de ver el resumen, hace que el cobro salga.",
+      },
+      {
+        title: "Primero comandos, después el modelo.",
+        body: "Los mensajes del guion de la demo, como «SÍ», «Cóbrale el resto a Ana» o «Ana canceló», se resuelven con reglas antes de llegar a Gemini. La demo termina aunque el modelo esté lento, se equivoque o no responda.",
+      },
+      {
+        title: "Un cobro no es un pago.",
+        body: "Un cobro es una solicitud y un pago es dinero que llegó. Mandar un cobro no mueve el saldo de la cita: lo mueve cada pago que pey confirma por webhook. Así un QR puede recibir varios pagos sin perder ninguno (ADR 0002).",
+      },
     ],
     statesTitle: "Estados del cobro",
+    statesNote:
+      "Un cobro vencido o rechazado se puede volver a mandar, o cambiar por un link de CoDi o tarjeta.",
     worksTitle: "Qué funciona en esta versión",
     works: [
-      "Crear el compromiso a partir del mensaje",
+      "Crear la cita a partir del mensaje",
       "Generar el cobro",
       "Confirmar el pago con los webhooks de pey",
       "Avisar al negocio por WhatsApp",
-      "QR de respaldo",
+      "QR y link de respaldo",
       "Confirmar la cita al cliente por WhatsApp",
     ],
-    /** Vacío oculta la línea de lo que sigue. */
-    next: "",
-    /** Vacío oculta el botón [S5]. */
+    stackTitle: "Con qué está hecho",
+    stack:
+      "Next.js, Postgres en Neon con Drizzle, Kapso para WhatsApp, pey para los cobros CoDi y Gemini para entender los mensajes. 264 pruebas, con bases de datos efímeras para las de integración.",
+    demo: { label: "Probar la demo en vivo", href: "/demo" },
+    /** Vacío oculta el enlace al repo. */
     repoUrl: "https://github.com/EzeRangel/project-relay",
     repoLabel: "Ver el repo",
   },
