@@ -231,7 +231,7 @@ La escala de espaciado coincide con la de Tailwind por defecto (`1` = 4px, `2` =
 - **space-6:** entre bloques dentro de una pantalla.
 - **space-8:** márgenes de sección.
 
-En el home, el contenido tiene un ancho máximo de unos 1120px y los bloques se separan 96px en escritorio y 64px en móvil. Estos valores son un supuesto del documento de estructura del home, así que puedes ajustarlos al ojo. El diseño es móvil primero: en móvil todo va en una columna. Los objetivos táctiles miden al menos 44px.
+En el home, el contenido tiene un ancho máximo de unos 1120px y los bloques se separan 96px en escritorio y 64px en móvil. Estos valores se pueden ajustar al ojo. El diseño es móvil primero: en móvil todo va en una columna. Los objetivos táctiles miden al menos 44px.
 
 ## Elevation & Depth
 

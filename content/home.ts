@@ -30,26 +30,26 @@ export const home = {
   },
 
   hero: {
-    status: "Muy pronto",
     title: "Cobra el anticipo de tus citas desde WhatsApp.",
     subtitle:
-      "Tu cliente paga desde su app bancaria. Sin capturas ni transferencias falsas.",
+      "Escribes la cita en el chat, tu cliente aprueba el pago en su app bancaria y te avisamos cuando el banco lo confirma. Sin capturas ni transferencias falsas.",
     primary: { label: "Escríbenos por WhatsApp", href: whatsappHref },
     secondary: { label: "Ver cómo funciona", href: "#como-funciona" },
-    chats: [
-      {
-        business: "Uñas Lupita",
-        request: "Ana, acrílicas el jueves a las 5, son 450, anticipo de 150",
-        customer: "Ana",
-        amount: "$150.00",
+    note: "Muy pronto. Estamos abriendo con pocos negocios.",
+    conversation: {
+      business: "Uñas Lupita",
+      request: "Ana, acrílicas el jueves a las 5, son 450, anticipo de 150",
+      reply:
+        "Listo. Le mandé a Ana la solicitud de $150.00. Te aviso cuando pague.",
+      bankLabel: "En el banco de Ana",
+      concept: "Anticipo acrílicas · jue 5:00 p. m.",
+      amount: "$150.00",
+      confirmation: {
+        lead: "Ana pagó $150.00.",
+        rest: "Lugar apartado.",
+        detail: "Acrílicas, jueves 5:00 p. m.",
       },
-      {
-        business: "Barbería Don Beto",
-        request: "Jorge, corte y barba el sábado a las 11, anticipo de 100",
-        customer: "Jorge",
-        amount: "$100.00",
-      },
-    ],
+    },
   },
 
   problem: {

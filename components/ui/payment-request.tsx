@@ -9,6 +9,8 @@ interface PaymentRequestProps extends React.ComponentProps<"div"> {
   amount: string;
   /** Concepto del cobro: servicio y hora. */
   concept: string;
+  /** Estado del cobro. Por defecto, esperando aprobación. */
+  status?: "pending" | "paid";
 }
 
 /**
@@ -19,6 +21,7 @@ function PaymentRequest({
   business,
   amount,
   concept,
+  status = "pending",
   className,
   ...props
 }: PaymentRequestProps) {
@@ -34,7 +37,7 @@ function PaymentRequest({
         <p className="text-label font-normal text-ink-muted">
           Solicitud de cobro{business && ` · ${business}`}
         </p>
-        <StatusBadge status="pending" />
+        <StatusBadge status={status} />
       </div>
       <p className="text-amount">{amount}</p>
       <p className="text-label font-normal text-ink-muted">{concept}</p>
