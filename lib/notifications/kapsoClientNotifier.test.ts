@@ -5,7 +5,7 @@ import { CLIENT_NOTIFY_TIMEOUT_MS, createKapsoClientNotifier } from './kapsoClie
 const commitment = {
   id: 42,
   clientName: 'Ana Gómez',
-  clientPhone: '6692727289',
+  clientPhone: '5550101234',
   service: 'Acrílicas',
   scheduledAt: new Date(Date.UTC(2026, 11, 10, 17, 0)),
 };
@@ -17,7 +17,7 @@ afterEach(() => {
 describe('createKapsoClientNotifier', () => {
   it.each([
     ['no Kapso configuration', {}],
-    ['no API key', { KAPSO_PHONE_NUMBER_ID: '597907523413541' }],
+    ['no API key', { KAPSO_PHONE_NUMBER_ID: '100000000000001' }],
     ['no phone number id', { KAPSO_API_KEY: 'kapso-key' }],
   ])('returns null with %s, so services are built without it', (_label, env) => {
     const makeClient = vi.fn();
@@ -33,7 +33,7 @@ describe('createKapsoClientNotifier', () => {
     }));
 
     const notifier = createKapsoClientNotifier(
-      { KAPSO_API_KEY: 'kapso-key', KAPSO_PHONE_NUMBER_ID: '597907523413541' },
+      { KAPSO_API_KEY: 'kapso-key', KAPSO_PHONE_NUMBER_ID: '100000000000001' },
       makeClient
     );
 
@@ -41,7 +41,7 @@ describe('createKapsoClientNotifier', () => {
     expect(CLIENT_NOTIFY_TIMEOUT_MS).toBe(5_000);
     expect(makeClient).toHaveBeenCalledWith({
       apiKey: 'kapso-key',
-      phoneNumberId: '597907523413541',
+      phoneNumberId: '100000000000001',
       timeoutMs: 5_000,
     });
   });
@@ -53,7 +53,7 @@ describe('createKapsoClientNotifier', () => {
     );
 
     const notifier = createKapsoClientNotifier(
-      { KAPSO_API_KEY: 'kapso-key', KAPSO_PHONE_NUMBER_ID: '597907523413541' },
+      { KAPSO_API_KEY: 'kapso-key', KAPSO_PHONE_NUMBER_ID: '100000000000001' },
       () => ({ sendText })
     );
 
@@ -61,6 +61,6 @@ describe('createKapsoClientNotifier', () => {
       status: 'sent',
       messageId: 'wamid.client',
     });
-    expect(sendText.mock.calls[0][0]).toBe('526692727289');
+    expect(sendText.mock.calls[0][0]).toBe('525550101234');
   });
 });

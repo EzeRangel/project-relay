@@ -2,12 +2,12 @@
  * Phone helpers.
  *
  * WhatsApp identifies a person by their full international number without a
- * plus sign (`526674794283`), while the business stores client phones as ten
+ * plus sign (`525550109876`), while the business stores client phones as ten
  * digits. Comparing the last ten digits lets both forms refer to the same
  * person without guessing a country code.
  */
 
-/** Keeps digits only: `+52 667 479 4283` becomes `526674794283`. */
+/** Keeps digits only: `+52 555 010 9876` becomes `525550109876`. */
 export function digitsOnly(value: string): string {
   return value.replace(/\D/g, '');
 }

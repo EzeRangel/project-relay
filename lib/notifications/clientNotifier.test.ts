@@ -11,7 +11,7 @@ import {
 const commitment = {
   id: 42,
   clientName: 'Ana Gómez',
-  clientPhone: '6692727289',
+  clientPhone: '5550101234',
   service: 'Acrílicas',
   scheduledAt: new Date(Date.UTC(2026, 11, 10, 17, 0)),
 };
@@ -85,13 +85,13 @@ describe('ClientNotifier', () => {
     const result = await createClientNotifier(send).notify(deposit);
 
     expect(result).toEqual({ status: 'sent', messageId: 'wamid.client' });
-    expect(send.sendText).toHaveBeenCalledWith('526692727289', buildClientConfirmation(deposit));
+    expect(send.sendText).toHaveBeenCalledWith('525550101234', buildClientConfirmation(deposit));
     expect(loggedEvents(log)).toEqual([
       {
         event: 'client.notify.sent',
         kind: 'deposit',
         commitmentId: 42,
-        phoneTag: phoneTag('526692727289'),
+        phoneTag: phoneTag('525550101234'),
       },
     ]);
   });
@@ -102,11 +102,11 @@ describe('ClientNotifier', () => {
 
     const result = await createClientNotifier(send).notify({
       ...deposit,
-      commitment: { ...commitment, clientPhone: '5216692727289' },
+      commitment: { ...commitment, clientPhone: '5215550101234' },
     });
 
     expect(result).toEqual({ status: 'sent', messageId: null });
-    expect(send.sendText.mock.calls[0][0]).toBe('526692727289');
+    expect(send.sendText.mock.calls[0][0]).toBe('525550101234');
   });
 
   it('fails without calling Kapso when the phone is invalid', async () => {
@@ -115,7 +115,7 @@ describe('ClientNotifier', () => {
 
     const result = await createClientNotifier(send).notify({
       ...deposit,
-      commitment: { ...commitment, clientPhone: '669272728' },
+      commitment: { ...commitment, clientPhone: '555010123' },
     });
 
     expect(result).toEqual({ status: 'failed', error: 'invalid_phone' });
@@ -125,7 +125,7 @@ describe('ClientNotifier', () => {
         event: 'client.notify.failed',
         kind: 'deposit',
         commitmentId: 42,
-        phoneTag: phoneTag('669272728'),
+        phoneTag: phoneTag('555010123'),
         error: 'invalid_phone',
       },
     ]);
@@ -134,7 +134,7 @@ describe('ClientNotifier', () => {
   it('returns a failure carrying only the status and code when Kapso rejects', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const send = messenger(async () => {
-      throw new KapsoError('Re-engagement message to 526692727289: window closed', 400, 131047);
+      throw new KapsoError('Re-engagement message to 525550101234: window closed', 400, 131047);
     });
 
     const result = await createClientNotifier(send).notify(deposit);
@@ -145,7 +145,7 @@ describe('ClientNotifier', () => {
         event: 'client.notify.failed',
         kind: 'deposit',
         commitmentId: 42,
-        phoneTag: phoneTag('526692727289'),
+        phoneTag: phoneTag('525550101234'),
         error: 'send_failed',
         httpStatus: 400,
         code: 131047,
@@ -156,13 +156,13 @@ describe('ClientNotifier', () => {
   it('never logs the phone, the message body or the provider body', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const send = messenger(async () => {
-      throw new KapsoError('Recipient 526692727289 not in sandbox session', 400);
+      throw new KapsoError('Recipient 525550101234 not in sandbox session', 400);
     });
 
     await createClientNotifier(send).notify(deposit);
 
     const output = log.mock.calls.map(([line]) => String(line)).join('\n');
-    expect(output).not.toContain('6692727289');
+    expect(output).not.toContain('5550101234');
     expect(output).not.toContain('sandbox session');
     expect(output).not.toContain('anticipo');
   });

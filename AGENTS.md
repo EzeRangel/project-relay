@@ -124,6 +124,7 @@ Ensure the following credentials are configured in your `.env.local` file for in
 ```env
 NEON_API_KEY="your-neon-api-key"
 NEON_PROJECT_ID="your-neon-project-id"
+NEON_PARENT_BRANCH_ID="br-..."  # the branch each test file clones
 ```
 These allow the test setup to communicate with Neon's API to provision and destroy isolated database branches.
 

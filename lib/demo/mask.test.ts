@@ -6,9 +6,9 @@ describe('maskPhones', () => {
     expect(maskPhones('su cel 6691234567.')).toBe('su cel ••• ••• 4567.');
     expect(maskPhones('su cel 669 123 4567')).toBe('su cel ••• ••• 4567');
     expect(maskPhones('al 669-123-4567')).toBe('al ••• ••• 4567');
-    expect(maskPhones('+52 1 667 479 4283')).toBe('••• ••• 4283');
-    expect(maskPhones('al (667) 479-4283')).toBe('al ••• ••• 4283');
-    expect(maskPhones('+52 (667) 479 42 83')).toBe('••• ••• 4283');
+    expect(maskPhones('+52 1 555 010 9876')).toBe('••• ••• 9876');
+    expect(maskPhones('al (555) 010-9876')).toBe('al ••• ••• 9876');
+    expect(maskPhones('+52 (555) 010 98 76')).toBe('••• ••• 9876');
   });
 
   it('leaves amounts, dates and folios short enough to not be phones alone', () => {

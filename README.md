@@ -73,7 +73,7 @@ npm install
 cp .env.example .env.local
 ```
 
-Llena al menos `DATABASE_URL`, `NEON_API_KEY` y `NEON_PROJECT_ID` en `.env.local`. El resto de variables se explican en [`.env.example`](./.env.example).
+Llena al menos `DATABASE_URL`, `NEON_API_KEY`, `NEON_PROJECT_ID` y `NEON_PARENT_BRANCH_ID` en `.env.local`. El resto de variables se explican en [`.env.example`](./.env.example).
 
 ### Base de datos
 
@@ -99,7 +99,7 @@ npm run test:run                # una sola vez
 npm run test:run path/to/file   # un archivo
 ```
 
-Las pruebas de integración clonan una rama efímera de Neon por archivo. Requieren `NEON_API_KEY` y `NEON_PROJECT_ID` en `.env.local`; sin ellos, `test-setup.ts` falla al arrancar. La rama padre es `dev` y ya debe tener el esquema migrado.
+Las pruebas de integración clonan una rama efímera de Neon por archivo. Requieren `NEON_API_KEY`, `NEON_PROJECT_ID` y `NEON_PARENT_BRANCH_ID` (el id de la rama padre) en `.env.local`; sin ellos, `test-setup.ts` falla al arrancar. La rama padre es `dev` y ya debe tener el esquema migrado.
 
 ### Tipos y lint
 
@@ -128,7 +128,7 @@ También existen verificaciones manuales opt-in en `scripts/verify-phase{3,4,5}.
 
 | Grupo | Variables |
 | --- | --- |
-| Base de datos | `DATABASE_URL`, `NEON_API_KEY`, `NEON_PROJECT_ID` |
+| Base de datos | `DATABASE_URL`, `NEON_API_KEY`, `NEON_PROJECT_ID`, `NEON_PARENT_BRANCH_ID` |
 | Pey / CoDi | `PEY_API_KEY`, `PEY_WEBHOOK_SECRET`, `PEY_BANK_ACCOUNT_ID`, `CODI_EXPIRATION_SECONDS` |
 | Kapso / WhatsApp | `KAPSO_API_KEY`, `KAPSO_WEBHOOK_SECRET`, `KAPSO_PHONE_NUMBER_ID` |
 | Gemini | `GEMINI_API_KEY`, `GEMINI_LLM_MODEL` |

@@ -13,7 +13,7 @@ import type { ClientConfirmation, ClientNotifyResult } from '../lib/notification
 
 neonTesting();
 
-const OWNER_PHONE = '526674794283';
+const OWNER_PHONE = '525550109876';
 
 function inbound(overrides: Partial<KapsoInboundMessage> = {}): KapsoInboundMessage {
   return {
@@ -122,7 +122,7 @@ describe('WhatsAppService Integration Tests', () => {
 
   it('accepts the owner number with or without a country code', async () => {
     const result = await service.handleInbound(
-      inbound({ from: '6674794283', messageId: 'wamid.without.country' })
+      inbound({ from: '5550109876', messageId: 'wamid.without.country' })
     );
 
     expect(result.status).toBe('replied');

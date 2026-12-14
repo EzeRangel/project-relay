@@ -116,7 +116,7 @@ Reference: [spec.md](./spec.md)
 - [x] Task: Execute one real end-to-end flow: push, approval, webhook, owner notification [33e6028]
   - Run by the user on the Vercel deployment after merging PR #13 to `main`, with `REHEARSAL=0` and `DEMO_AMOUNT_OVERRIDE_CENTS=1`.
 - [x] Task: Configure all Vercel environment variables on a persistent database and repoint both webhooks [33e6028]
-  - Decision (Dec 7, user): the demo stays on Neon `dev` (`br-rough-snow-at373e14`) through the hackathon; `production` is empty and waits for a real beta. The user manages Vercel env vars. `feat/pivot-producto` deploys only after a merge to `main`.
+  - Decision (Dec 7, user): the demo stays on Neon `dev` through the hackathon; `production` is empty and waits for a real beta. The user manages Vercel env vars. `feat/pivot-producto` deploys only after a merge to `main`.
 - [x] Task: Conductor - User Manual Verification 'Phase 7: End-to-End' (Protocol in workflow.md) [1cd130b]
 
 ## Phase 8: Delivery

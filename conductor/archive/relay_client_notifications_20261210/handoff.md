@@ -17,7 +17,7 @@ Created December 10, 2026. Revised December 11, 2026 after the design review. **
 
 - The code map below is implemented. `PaymentsService` notifies the client when a commitment becomes `confirmed` or `settled`; a zero-deposit declaration notifies after the owner's reply. See `plan.md` for the per-task SHAs.
 - Delivery is at-most-once (spec §8); the outbox fix is item 7 in `docs/PENDIENTES.md`.
-- The client test phone is `+52 669 272 7289` (`526692727289`).
+- The client test phone is `+52 555 010 1234` (`525550101234`).
 - The user decided: real WhatsApp flow only; no `/demo` feature work; notify on zero-deposit declarations too; no presenter charge button.
 
 ## Code map for this track

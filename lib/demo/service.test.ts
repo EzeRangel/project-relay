@@ -27,7 +27,7 @@ import { DEMO_QR_AMOUNT_CENTS, DemoService } from './service';
 
 neonTesting();
 
-const OWNER_PHONE = '526674794283';
+const OWNER_PHONE = '525550109876';
 const RESET_TOKEN = 'demo-reset-token-for-tests';
 const TIME_ZONE = 'America/Mazatlan';
 
@@ -245,14 +245,14 @@ describe('DemoService Integration Tests', () => {
 
     it('never exposes the owner’s WhatsApp conversation', async () => {
       await ownerConversation([
-        ['customer', 'Sol Beltrán, acrílicas mañana a las 2, su cel 669 272 7289'],
-        ['bot', 'Anoté: Sol Beltrán · Acrílicas.'],
+        ['customer', 'Lucía Herrera, acrílicas mañana a las 2, su cel 555 010 1234'],
+        ['bot', 'Anoté: Lucía Herrera · Acrílicas.'],
       ]);
 
       const state = await demo().getState();
 
       expect(state).not.toHaveProperty('conversation');
-      expect(JSON.stringify(state)).not.toContain('Sol Beltrán');
+      expect(JSON.stringify(state)).not.toContain('Lucía Herrera');
     });
 
     it('only shows the demo business, never another business’s clients', async () => {

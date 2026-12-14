@@ -13,7 +13,7 @@ import { ChargeError, ChargesService, isConfirmation, type OwnerMessage } from '
 
 neonTesting();
 
-const OWNER_PHONE = '526674794283';
+const OWNER_PHONE = '525550109876';
 const CLIENT_PHONE = '6691234567';
 
 describe('isConfirmation', () => {
