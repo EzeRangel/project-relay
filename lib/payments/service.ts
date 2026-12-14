@@ -216,6 +216,13 @@ export class PaymentsService {
       return { status: 'duplicate', reason: 'payment' };
     }
 
+    // A transfer for less than Pey was asked to charge never pays the charge
+    // nor advances the commitment: the money is recorded and the owner told.
+    // `chargedAmountCents` is what Pey was asked for (one cent in demo mode).
+    if (event.amountCents < charge.chargedAmountCents) {
+      return this.recordUnderpayment(event, source, charge, payment, repos);
+    }
+
     const wasAlreadyPaid = charge.status === 'paid';
     const updatedCharge =
       charge.method === 'codi_qr'
@@ -307,6 +314,41 @@ export class PaymentsService {
         status === commitment.status
           ? null
           : clientConfirmationFor(updatedCommitment, charge, status),
+    };
+  }
+
+  private async recordUnderpayment(
+    event: PeyPaymentEvent,
+    source: PaymentSource,
+    charge: Charge,
+    payment: Payment,
+    repos: PaymentsRepositories
+  ): Promise<PaymentRecordResult> {
+    logEvent('payments.underpaid', {
+      chargeId: charge.id,
+      transactionId: event.transactionId,
+      source,
+      receivedCents: event.amountCents,
+      expectedCents: charge.chargedAmountCents,
+    });
+
+    // A push is one-shot: it stops being pending, so polling leaves it alone
+    // and the owner can send a new charge. A QR stays payable.
+    const updatedCharge =
+      charge.method === 'codi_qr' ? charge : await repos.charges.updateStatus(charge.id, 'failed');
+    const commitment = charge.commitmentId
+      ? await repos.commitments.findById(charge.commitmentId)
+      : null;
+
+    return {
+      status: 'recorded',
+      payment,
+      charge: updatedCharge,
+      commitment,
+      ownerMessage: commitment
+        ? underpaymentMessage(commitment, event.amountCents, charge.chargedAmountCents)
+        : null,
+      clientConfirmation: null,
     };
   }
 
@@ -437,6 +479,15 @@ function ownerPaymentMessage(
       : `Lugar apartado para ${when}.`;
 
   return `✅ ${commitment.clientName} pagó ${amount}. ${tail}${folio ? ` Folio ${folio}.` : ''}`;
+}
+
+/** "⚠️ Ana Gómez pagó $50 de $150. El lugar sigue sin apartar." */
+function underpaymentMessage(
+  commitment: Commitment,
+  receivedCents: number,
+  expectedCents: number
+): string {
+  return `⚠️ ${commitment.clientName} pagó ${formatPesos(receivedCents)} de ${formatPesos(expectedCents)}. El lugar sigue sin apartar.`;
 }
 
 function errorMessage(error: unknown): string {
