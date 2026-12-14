@@ -1,5 +1,5 @@
 import { logEvent, phoneTag } from '../log';
-import { samePhone } from '../phone';
+import { sameMxMobile } from '../phone';
 import type { ChargesPort } from '../charges/service';
 import type { CommitmentsService } from '../commitments/service';
 import type { IMessageRepository } from '../../repositories/interfaces/IMessageRepository';
@@ -94,7 +94,7 @@ export class RelayAgent implements OwnerAgent {
     input: AgentInput,
     onClientNotice: ToolContext['onClientNotice']
   ): Promise<string> {
-    if (!samePhone(input.phone, this.ownerPhone)) {
+    if (!sameMxMobile(input.phone, this.ownerPhone)) {
       logEvent('agent.ignored', { phoneTag: phoneTag(input.phone), reason: 'not_owner' });
       return '';
     }

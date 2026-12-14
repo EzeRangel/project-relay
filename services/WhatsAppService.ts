@@ -2,7 +2,7 @@ import type { IConversationRepository } from '../repositories/interfaces/IConver
 import type { ICustomerRepository } from '../repositories/interfaces/ICustomerRepository';
 import type { IMessageRepository } from '../repositories/interfaces/IMessageRepository';
 import type { KapsoInboundMessage } from '../lib/kapso/webhook';
-import { samePhone } from '../lib/phone';
+import { isMxWhatsAppSender, sameMxMobile } from '../lib/phone';
 import { logEvent, phoneTag } from '../lib/log';
 import {
   ownerWarning,
@@ -102,7 +102,9 @@ export class WhatsAppService {
   async handleInbound(message: KapsoInboundMessage): Promise<InboundResult> {
     const tag = phoneTag(message.from);
 
-    if (!samePhone(message.from, this.ownerPhone)) {
+    // The only identity check: the full number must be the owner's, in the
+    // international form WhatsApp always sends.
+    if (!isMxWhatsAppSender(message.from) || !sameMxMobile(message.from, this.ownerPhone)) {
       this.log('whatsapp.ignored', { phoneTag: tag, reason: 'sender_not_allowed' });
       return { status: 'ignored', reason: 'sender_not_allowed' };
     }

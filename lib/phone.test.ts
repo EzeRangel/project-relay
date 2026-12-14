@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   digitsOnly,
-  lastTenDigits,
-  samePhone,
+  isMxWhatsAppSender,
+  sameMxMobile,
   toMxInternational,
   toTenDigitPhone,
   toWhatsAppRecipient,
@@ -14,18 +14,20 @@ describe('phone helpers', () => {
     expect(digitsOnly('555-010-9876')).toBe('5550109876');
   });
 
-  it('returns the last ten digits of a number with a country code', () => {
-    expect(lastTenDigits('+525550109876')).toBe('5550109876');
-    expect(lastTenDigits('5550109876')).toBe('5550109876');
-  });
-
-  it('matches the same number written with and without a country code', () => {
-    expect(samePhone('+525550109876', '5550109876')).toBe(true);
-    expect(samePhone('525550109876', '525550109876')).toBe(true);
+  it('matches the same Mexican mobile in any of its forms', () => {
+    expect(sameMxMobile('+525550109876', '5550109876')).toBe(true);
+    expect(sameMxMobile('525550109876', '525550109876')).toBe(true);
+    expect(sameMxMobile('5215550109876', '+52 555 010 9876')).toBe(true);
   });
 
   it('does not match different numbers', () => {
-    expect(samePhone('+525550109876', '5550109877')).toBe(false);
+    expect(sameMxMobile('+525550109876', '5550109877')).toBe(false);
+  });
+
+  it('never matches a number from another country with the same last ten digits', () => {
+    expect(sameMxMobile('915550109876', '525550109876')).toBe(false);
+    expect(sameMxMobile('+1 555 010 9876', '5550109876')).toBe(false);
+    expect(sameMxMobile('445550109876', '+525550109876')).toBe(false);
   });
 
   it('formats a recipient the way Kapso expects it', () => {
@@ -33,8 +35,18 @@ describe('phone helpers', () => {
   });
 
   it('never matches an empty or too-short number', () => {
-    expect(samePhone('', '5550109876')).toBe(false);
-    expect(samePhone('12345', '5550109876')).toBe(false);
+    expect(sameMxMobile('', '5550109876')).toBe(false);
+    expect(sameMxMobile('12345', '5550109876')).toBe(false);
+    expect(sameMxMobile('', '')).toBe(false);
+  });
+
+  it('accepts only Mexican WhatsApp senders in international form', () => {
+    expect(isMxWhatsAppSender('525550109876')).toBe(true);
+    expect(isMxWhatsAppSender('5215550109876')).toBe(true);
+    expect(isMxWhatsAppSender('5550109876')).toBe(false);
+    expect(isMxWhatsAppSender('915550109876')).toBe(false);
+    expect(isMxWhatsAppSender('15550109876')).toBe(false);
+    expect(isMxWhatsAppSender('52555010987')).toBe(false);
   });
 });
 

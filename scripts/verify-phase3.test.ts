@@ -12,7 +12,7 @@ import { DrizzleCommitmentRepository } from '../repositories/drizzle/DrizzleComm
 import { DrizzleChargeDraftRepository } from '../repositories/drizzle/DrizzleChargeDraftRepository';
 import { drizzleChargesTransaction } from '../repositories/drizzle/drizzleChargesTransaction';
 import { createPeyClient } from '../lib/pey';
-import { lastTenDigits } from '../lib/phone';
+import { toTenDigitPhone } from '../lib/phone';
 import { ChargesService } from '../lib/charges/service';
 
 const enabled = process.env.VERIFY_PHASE3 === '1';
@@ -31,7 +31,7 @@ describe.runIf(enabled)('Phase 3 manual verification', () => {
     const commitment = await commitments.create({
       businessId: business.id,
       clientName: 'Prueba Relay',
-      clientPhone: lastTenDigits(owner),
+      clientPhone: toTenDigitPhone(owner) ?? owner,
       service: 'Verificación',
       scheduledAt: new Date(),
       totalAmountCents: 45000,

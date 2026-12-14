@@ -120,12 +120,23 @@ describe('WhatsAppService Integration Tests', () => {
     expect(await dbClient.select().from(customers)).toHaveLength(0);
   });
 
-  it('accepts the owner number with or without a country code', async () => {
-    const result = await service.handleInbound(
-      inbound({ from: '5550109876', messageId: 'wamid.without.country' })
+  it('accepts the owner in both WhatsApp forms, 52 and legacy 521', async () => {
+    const legacy = await service.handleInbound(
+      inbound({ from: '5215550109876', messageId: 'wamid.legacy.521' })
     );
 
-    expect(result.status).toBe('replied');
+    expect(legacy.status).toBe('replied');
+  });
+
+  it.each([
+    ['another country with the same last ten digits', '915550109876'],
+    ['a bare ten-digit sender, which is not a Mexican WhatsApp id', '5550109876'],
+  ])('ignores %s', async (_label, from) => {
+    const result = await service.handleInbound(inbound({ from, messageId: `wamid.${from}` }));
+
+    expect(result).toEqual({ status: 'ignored', reason: 'sender_not_allowed' });
+    expect(messenger.sendText).not.toHaveBeenCalled();
+    expect(await dbClient.select().from(messages)).toHaveLength(0);
   });
 
   it('does not answer the same WhatsApp message twice', async () => {

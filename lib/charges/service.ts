@@ -1,4 +1,4 @@
-import { samePhone } from '../phone';
+import { sameMxMobile } from '../phone';
 import { logEvent } from '../log';
 import { CONCEPT_MAX_LENGTH, MIN_EXPIRATION_SECONDS, type PeyClient } from '../pey/client';
 import type { Charge } from '../../repositories/interfaces/IChargeRepository';
@@ -381,7 +381,7 @@ export class ChargesService {
   }
 
   private confirmationRefusal(draft: ChargeDraft, message: OwnerMessage): ChargeError | null {
-    if (!samePhone(message.from, this.ownerPhone)) {
+    if (!sameMxMobile(message.from, this.ownerPhone)) {
       return new ChargeError('NOT_OWNER', 'Only the owner can confirm a charge');
     }
 

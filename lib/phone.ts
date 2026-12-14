@@ -3,25 +3,14 @@
  *
  * WhatsApp identifies a person by their full international number without a
  * plus sign (`525550109876`), while the business stores client phones as ten
- * digits. Comparing the last ten digits lets both forms refer to the same
- * person without guessing a country code.
+ * digits. Both forms are normalized to `52` + ten digits before comparing, so
+ * a number from another country never matches a Mexican one just because its
+ * last ten digits do.
  */
 
 /** Keeps digits only: `+52 555 010 9876` becomes `525550109876`. */
 export function digitsOnly(value: string): string {
   return value.replace(/\D/g, '');
-}
-
-/** The ten-digit national number, dropping any country code. */
-export function lastTenDigits(value: string): string {
-  const digits = digitsOnly(value);
-  return digits.length > 10 ? digits.slice(-10) : digits;
-}
-
-/** True when both values describe the same ten-digit number. */
-export function samePhone(a: string, b: string): boolean {
-  const left = lastTenDigits(a);
-  return left.length === 10 && left === lastTenDigits(b);
 }
 
 /** The format Kapso expects in the `to` field. */
@@ -54,4 +43,23 @@ export function toTenDigitPhone(value: string): string | null {
 export function toMxInternational(value: string): string | null {
   const national = toTenDigitPhone(value);
   return national ? `52${national}` : null;
+}
+
+/**
+ * True when both values are the same Mexican mobile, compared in full as
+ * `52` + ten digits. Accepts the national, `52…`, `+52…` and legacy `521…`
+ * forms; anything else (another country code, too few digits) never matches.
+ */
+export function sameMxMobile(a: string, b: string): boolean {
+  const left = toMxInternational(a);
+  return left !== null && left === toMxInternational(b);
+}
+
+/**
+ * True when a WhatsApp sender id is a Mexican number in international form
+ * (`52` or `521` + ten digits). WhatsApp always sends the country code, so a
+ * bare ten-digit sender is another country's number, not a Mexican one.
+ */
+export function isMxWhatsAppSender(from: string): boolean {
+  return /^521?\d{10}$/.test(digitsOnly(from));
 }
