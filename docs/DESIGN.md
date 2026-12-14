@@ -174,13 +174,13 @@ components:
 
 # Relay
 
-Este archivo sigue el formato [DESIGN.md](https://github.com/google-labs-code/design.md) (versión `alpha`). Los tokens del front matter son los valores normativos y la prosa explica cómo aplicarlos. Los nombres de los tokens son los mismos de `@relay-tokens.css` y `@tokens.json`. `primary` es un alias de `vino` que pide el formato. Para instalar los tokens en Next.js con Tailwind, lee `@HANDOFF.md`.
+Este archivo sigue el formato [DESIGN.md](https://github.com/google-labs-code/design.md) (versión `alpha`). Los tokens del front matter son los valores normativos y la prosa explica cómo aplicarlos. Los nombres de los tokens son los mismos de `@relay-tokens.css` y `@tokens.json`. `primary` es un alias de `vino` que pide el formato. Los tokens ya están instalados en `app/relay-tokens.css` y mapeados a Tailwind en `app/globals.css`.
 
 ## Overview
 
 Relay cobra el anticipo de una cita por WhatsApp. El negocio escribe la cita en un chat y su cliente paga desde su app bancaria. Relay avisa al negocio cuando el banco confirma el pago, así que nadie tiene que revisar capturas de pantalla.
 
-Relay es para negocios con citas, sobre todo salones de uñas y barberías. La marca es equilibrada en género: sirve igual a un salón de uñas que a una barbería, y los ejemplos siempre van en par (Ana en Uñas Lupita, Jorge en Barbería Don Beto).
+Relay es para negocios con citas, sobre todo salones de uñas y barberías. La marca es equilibrada en género: sirve igual a un salón de uñas que a una barbería, y los ejemplos siempre van en par (Ana en Sun & Sea Nails, Jorge en Barbería de la Costa).
 
 La base es la paleta Winey (vino, noche, crema, arcilla). El verde salvia de la paleta Greenery solo significa "pagado". La tipografía combina Belanosima, redondeada y con carácter, para el logo y los títulos, con Inter para todo el texto. La interfaz es cálida y plana: fondos crema, tarjetas claras con borde de 1px y una sola sombra para lo que flota.
 
@@ -231,7 +231,7 @@ La escala de espaciado coincide con la de Tailwind por defecto (`1` = 4px, `2` =
 - **space-6:** entre bloques dentro de una pantalla.
 - **space-8:** márgenes de sección.
 
-En el home, el contenido tiene un ancho máximo de unos 1120px y los bloques se separan 96px en escritorio y 64px en móvil. Estos valores son un supuesto del documento de estructura del home, así que puedes ajustarlos al ojo. El diseño es móvil primero: en móvil todo va en una columna. Los objetivos táctiles miden al menos 44px.
+En el home, el contenido tiene un ancho máximo de unos 1120px y los bloques se separan 96px en escritorio y 64px en móvil. Estos valores se pueden ajustar al ojo. El diseño es móvil primero: en móvil todo va en una columna. Los objetivos táctiles miden al menos 44px.
 
 ## Elevation & Depth
 
@@ -249,15 +249,15 @@ En CSS la variable es `--elevation-card` y en Tailwind la clase es `shadow-card`
 - **lg (20px):** burbujas de chat, la notificación de cobro y los bloques de portada.
 - **pill (999px):** estados en píldora (`rounded-full`).
 
-Las burbujas tienen la esquina del lado del emisor recortada a `sm`: la del negocio abajo a la derecha y la de Relay abajo a la izquierda. Los íconos son de trazo de 2px (lucide-react encaja).
+Las burbujas tienen la esquina del lado del emisor recortada a `sm`: la del negocio abajo a la derecha y la de Relay abajo a la izquierda. Los íconos son de trazo de 2px con esquinas suaves (Solar Icons `outline`, curados en `components/ui/icons.tsx`). El estilo `line-duotone` se reserva para bloques editoriales y `solid` solo para glifos sobre un relleno de color.
 
 El logo es una burbuja de chat con una palomita, más la palabra "relay" en minúsculas. Úsalo siempre como `@RelayLogo.tsx` (`<RelayLogo size={28} />`, con `onDark` sobre vino o noche) y el símbolo suelto desde `@public/relay-mark.svg`.
 
 ## Voice & Content Strategy
 
 - **Tono:** descriptivo y concreto, al estilo de Julian Shapiro. Dice qué hace Relay y qué gana el negocio, sin slogans.
-- **Persona y género:** segunda persona y lenguaje neutro: "tu cliente", "tu negocio". Los ejemplos van siempre en par: Ana (acrílicas, Uñas Lupita) y Jorge (corte y barba, Barbería Don Beto).
-- **Mensaje principal:** el tagline es "Cobra el anticipo de tus citas desde WhatsApp." y el subheader es "Tu cliente paga desde su app bancaria. Sin capturas ni transferencias falsas."
+- **Persona y género:** segunda persona y lenguaje neutro: "tu cliente", "tu negocio". Los ejemplos van siempre en par: Ana (acrílicas, Sun & Sea Nails) y Jorge (corte y barba, Barbería de la Costa).
+- **Mensaje principal:** el tagline es "Cobra el anticipo de tus citas desde WhatsApp." y el subheader es "Escribes la cita en el chat, tu cliente aprueba el pago en su app bancaria y te avisamos cuando el banco lo confirma. Sin capturas ni transferencias falsas."
 - **CoDi:** no es el diferenciador, así que no va en el titular, el subheader ni los títulos. Solo aparece en notas técnicas.
 - **Estados:** "Esperando aprobación", "Anticipo pagado", "Cobro vencido" y "Rechazado".
 - **Confirmación:** "Ana pagó $150.00. Lugar apartado."
@@ -266,7 +266,7 @@ El logo es una burbuja de chat con una palomita, más la palabra "relay" en min�
 
 ## Components
 
-Los valores exactos están en `components` en el front matter. En `@HANDOFF.md` está la clase de Tailwind de cada componente.
+Los valores exactos están en `components` en el front matter. La clase de Tailwind de cada componente está en la lista siguiente.
 
 - **button-primary:** `bg-vino text-on-vino rounded-md h-11 px-4 font-semibold`. Va uno por pantalla.
 - **button-secondary:** `bg-surface border border-line text-noche rounded-md h-11 px-4 font-semibold`.

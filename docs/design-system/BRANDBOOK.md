@@ -57,7 +57,7 @@ Relay habla como una recepcionista eficiente: corto, cálido, sin tecnicismos ba
 **Mensaje oficial (aprobado por Ezequiel)**
 
 - Tagline: **“Cobra el anticipo de tus citas desde WhatsApp.”**
-- Subheadline: “Tu cliente paga desde su app bancaria. Sin capturas ni transferencias falsas.”
+- Subheadline: “Escribes la cita en el chat, tu cliente aprueba el pago en su app bancaria y te avisamos cuando el banco lo confirma. Sin capturas ni transferencias falsas.”
 - CoDi es la tecnología, no el diferenciador: no lo uses en titulares ni taglines. Puede aparecer en el detalle técnico o en el pitch del hackatón.
 
 Reglas:
@@ -78,4 +78,4 @@ Logo · Botón · Estado · Conversación de WhatsApp · Solicitud de cobro CoDi
 2. La notificación CoDi la dibuja **la app bancaria de cada cliente**, no Relay. Nosotros solo controlamos el concepto, el nombre del beneficiario y el monto. Hay que confirmar con la API de pey el largo máximo del concepto.
 3. Los mensajes de WhatsApp se ven con los colores de WhatsApp en el teléfono real; nuestro mockup usa la paleta de Relay para el pitch, no imita la interfaz de WhatsApp.
 4. Dominio del enlace de pago (`relay.mx/p/…`) es un marcador de posición.
-5. Nombres de negocios de ejemplo inventados: “Uñas Lupita” y “Barbería Don Beto”.
+5. Nombres de negocios de ejemplo inventados: “Sun & Sea Nails” y “Barbería de la Costa”.

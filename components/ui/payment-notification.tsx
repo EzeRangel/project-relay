@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check } from "lucide-react";
+import { CheckSolidIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 function PaidIcon({ className, ...props }: React.ComponentProps<"span">) {
@@ -12,7 +12,7 @@ function PaidIcon({ className, ...props }: React.ComponentProps<"span">) {
       )}
       {...props}
     >
-      <Check className="size-4" strokeWidth={2.5} />
+      <CheckSolidIcon className="size-4" />
     </span>
   );
 }

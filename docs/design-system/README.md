@@ -10,7 +10,7 @@ Archivos originales del brandbook v0.1. Lo que ya está instalado en el proyecto
 | `shadcn-mapping.css` | Solo si más adelante se agrega shadcn/ui. |
 | `tokens.json` | Referencia en JSON de los mismos tokens. |
 
-Los documentos normativos son `docs/DESIGN.md` (tokens y prosa) y `docs/HANDOFF.md` (instalación).
+El documento normativo es `docs/DESIGN.md` (tokens y prosa); la decisión y reglas de iconos están en `docs/design-system/ICONS.md`. La instalación ya está aplicada en el proyecto.
 
 La implementación viva está en:
 
@@ -19,6 +19,7 @@ La implementación viva está en:
 - `app/fonts.ts` — Belanosima + Inter con `next/font`.
 - `components/RelayLogo.tsx` — logo.
 - `components/ui/*` — primitivas de Relay.
+- `components/ui/icons.tsx` — set curado de Solar Icons.
 - `app/design/page.tsx` — galería de verificación en `/design`.
 
 ## Ajustes de integración

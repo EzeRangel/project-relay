@@ -55,4 +55,5 @@ Relay cambió de enfoque: dejó de ser una agenda donde el cliente reserva y pas
 
 - **API de Pey** (CoDi push, QR, liga de pago y webhooks): el núcleo del proyecto.
 - **Kapso** (WhatsApp, número sandbox), **Google Gemini** (interpretación de lenguaje), **Neon** (PostgreSQL) y **Vercel** (despliegue).
-- Librerías abiertas: Next.js, Drizzle ORM, Zod, Tailwind CSS, UI SDK, lucide-react, Vitest y las fuentes Belanosima e Inter.
+- Librerías abiertas: Next.js, Drizzle ORM, Zod, Tailwind CSS, UI SDK, Solar Icons, Vitest y las fuentes Belanosima e Inter.
+- **Solar Icons** (iconos, CC BY 4.0 por 480 Design; código MIT): set de iconos de la interfaz, con atribución visible en el pie del sitio.

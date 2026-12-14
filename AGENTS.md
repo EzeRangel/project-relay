@@ -1,8 +1,10 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
 
@@ -25,7 +27,7 @@ The product is intentionally simple. It is **not** a complete scheduling platfor
 - ORM: Drizzle ORM
 - Messaging: Kapso (WhatsApp)
 - UI: Tailwind CSS v4 + Vercel UI SDK (`@ui-sdk/react`)
-- Icons: lucide-react
+- Icons: Solar Icons (`@solar-icons/react`), curados en `components/ui/icons.tsx`
 - Runtime: Node.js
 
 ## UI & Design System
@@ -37,7 +39,8 @@ The visual system is defined in `docs/DESIGN.md` (normative tokens) and installe
 - `app/fonts.ts` — Belanosima (display) + Inter (text) via `next/font`.
 - `components/RelayLogo.tsx` — logo; use `onDark` over vino or noche.
 - `components/ui/*` — Relay primitives: Button, Card, StatusBadge, ChatBubble, PaymentNotification, PaymentRequest.
-- `components/home/*` + `content/home.ts` — homepage sections and copy. Structure in `docs/HOME.md`; brand voice in `docs/design-system/BRANDBOOK.md`.
+- `components/ui/icons.tsx` — curated icon set. `outline` (2px) is the default; `line-duotone` is reserved for editorial blocks; `solid` only over a color fill.
+- `components/home/*` + `content/home.ts` — homepage sections and copy. Brand voice in `docs/design-system/BRANDBOOK.md`.
 - `app/design/page.tsx` — living reference at `/design`.
 
 Rules:
@@ -48,7 +51,7 @@ Rules:
 - Never salvia or arcilla text over crema; use the `-text` variant over `-soft`.
 - Belanosima only for headings, card titles, amounts and the logo. Everything else is Inter.
 - Amounts always use `text-amount` and `$150.00` format.
-- No emoji, no gradients. Icons are lucide with 2px strokes.
+- No emoji, no gradients. Icons come from `components/ui/icons.tsx` (Solar Icons). `outline` is the 2px default; `line-duotone` is editorial only; `solid` only sits on a color fill.
 - Build interactive primitives on `@ui-sdk/react` (unstyled, accessible, per-entry imports). Style parts with Tailwind using `data-*` state variants. Keep `@ui-sdk/core/layer.css` as the first import in `globals.css`.
 - Only add shadcn/ui when UI SDK lacks a piece (for example charts or a data table). If added, apply `docs/design-system/shadcn-mapping.css` so shadcn inherits Relay tokens.
 - New shared UI belongs in `components/ui`; keep route files thin and composed from primitives.
@@ -210,3 +213,11 @@ Appointments are the central entity of the application.
 - Services communicate with repositories only.
 - Keep infrastructure inexpensive until product-market fit.
 - Optimize for simplicity and maintainability over abstraction.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
