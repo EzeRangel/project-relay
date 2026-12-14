@@ -1,5 +1,7 @@
 import type { DemoService } from './service';
 
+const DEFAULT_TIMEZONE = 'America/Mazatlan';
+
 let cached: Promise<DemoService> | null = null;
 
 /**
@@ -51,11 +53,13 @@ async function buildDemoService(): Promise<DemoService> {
     throw new Error('DEMO_OWNER_PHONE is not configured');
   }
 
-  const business = await new DrizzleBusinessRepository(db).findFirstActive();
-
-  if (!business) {
-    throw new Error('No active business is configured');
-  }
+  // The demo runs as its own inactive business, never the owner's: the
+  // public page, the jury console and the reset only ever touch demo data.
+  const businessRepository = new DrizzleBusinessRepository(db);
+  const owner = await businessRepository.findFirstActive();
+  const business = await businessRepository.findOrCreateDemo(
+    owner?.timezone ?? DEFAULT_TIMEZONE
+  );
 
   const pey = createPeyClient(env);
   const chargeRepository = new DrizzleChargeRepository(db);

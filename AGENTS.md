@@ -60,7 +60,7 @@ The visual system is defined in `docs/DESIGN.md` (normative tokens) and installe
 - `components/ui/icons.tsx` — curated icon set. `outline` (2px) is the default; `line-duotone` is reserved for editorial blocks; `solid` only over a color fill.
 - `components/home/*` + `content/home.ts` — homepage sections and copy. Brand voice in `docs/design-system/BRANDBOOK.md`.
 - `app/design/page.tsx` — living reference at `/design`.
-- `app/demo/page.tsx` + `components/demo/*` — public demo: fixed $0.01 QR, jury console, 2 s polling. It is a hackathon artifact, not a product feature.
+- `app/demo/page.tsx` + `components/demo/*` — public demo: fixed $0.01 QR, jury console, 2 s polling. It is a hackathon artifact, not a product feature. It runs as its own inactive business (`findOrCreateDemo`); never expose the owner's business, conversation or clients on it.
 
 Rules:
 

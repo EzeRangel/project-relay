@@ -1,9 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useEffect, useRef } from "react";
 import { Card, CardTitle } from "@/components/ui/card";
-import { ChatBubble } from "@/components/ui/chat-bubble";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
 import type { DemoState } from "@/lib/demo/service";
@@ -13,7 +11,6 @@ import {
   COMMITMENT_STATUS,
   clock,
   formatAmount,
-  withoutEmoji,
 } from "./format";
 
 function Placeholder({ children }: { children: React.ReactNode }) {
@@ -199,57 +196,6 @@ export function Payments({
           </ul>
         </div>
       )}
-    </Card>
-  );
-}
-
-export function OwnerChat({
-  conversation,
-}: {
-  conversation: DemoState["conversation"] | null;
-}) {
-  const list = useRef<HTMLDivElement>(null);
-  const last = conversation?.at(-1)?.id;
-
-  useEffect(() => {
-    // Solo el contenedor: scrollIntoView movería toda la página.
-    const element = list.current;
-    if (element) element.scrollTop = element.scrollHeight;
-  }, [last]);
-
-  return (
-    <Card className="flex flex-col gap-4 p-5">
-      <div className="flex flex-col gap-1">
-        <CardTitle>WhatsApp del negocio</CardTitle>
-        <p className="text-label font-normal text-ink-muted">
-          La conversación real con Relay. Aquí sí se envían cobros.
-        </p>
-      </div>
-      <div
-        ref={list}
-        className="flex max-h-96 flex-col gap-2 overflow-y-auto rounded-md bg-crema p-3"
-      >
-        {conversation === null && <Placeholder>Cargando…</Placeholder>}
-        {conversation?.length === 0 && (
-          <Placeholder>Todavía no hay mensajes.</Placeholder>
-        )}
-        {conversation?.map((message) => (
-          <ChatBubble
-            key={message.id}
-            from={message.from === "owner" ? "business" : "relay"}
-          >
-            {withoutEmoji(message.text)}
-            <span className="ml-2 align-bottom text-[11px] opacity-70">
-              {clock.format(new Date(message.at))}
-            </span>
-          </ChatBubble>
-        ))}
-      </div>
-      <p className="text-label font-normal text-ink-muted">
-        El número de prueba de WhatsApp solo escribe a teléfonos con una sesión
-        de prueba activa: el del negocio y el de la clienta de prueba. Por eso
-        el paso 1 corre en esta página.
-      </p>
     </Card>
   );
 }

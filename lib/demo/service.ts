@@ -36,10 +36,12 @@ export interface ConsoleResult {
   reply: string;
 }
 
+/**
+ * What the public page shows. Everything comes from the demo business: the
+ * owner's WhatsApp conversation and real clients are never part of it.
+ */
 export interface DemoState {
   generatedAt: string;
-  /** The owner's WhatsApp conversation, oldest first, phones masked. */
-  conversation: Array<{ id: number; from: 'owner' | 'relay'; text: string; at: string }>;
   /** Newest first. No client phones: the page is public. */
   commitments: Array<{
     id: number;
@@ -88,12 +90,12 @@ export type ResetOutcome =
 /** Pey is polled at most this often, however many visitors are watching. */
 export const STATE_REFRESH_INTERVAL_MS = 10_000;
 
-const CONVERSATION_LIMIT = 30;
 const COMMITMENT_LIMIT = 12;
 const CHARGE_LIMIT = 10;
 const PAYMENT_LIMIT = 20;
 
 export interface DemoServiceDeps {
+  /** The demo business (`findOrCreateDemo`), never the owner's own. */
   businessId: number;
   /** `DEMO_OWNER_PHONE`: the console speaks as the owner. */
   ownerPhone: string;
@@ -153,8 +155,7 @@ export class DemoService {
     const now = this.now();
     await this.refreshIfDue(now);
 
-    const [messages, commitments, charges, payments, summary] = await Promise.all([
-      this.demo.listOwnerMessages(this.businessId, this.ownerPhone, CONVERSATION_LIMIT),
+    const [commitments, charges, payments, summary] = await Promise.all([
       this.demo.listCommitments(this.businessId, COMMITMENT_LIMIT),
       this.demo.listRecentCharges(this.businessId, CHARGE_LIMIT),
       this.demo.listRecentPayments(this.businessId, PAYMENT_LIMIT),
@@ -163,12 +164,6 @@ export class DemoService {
 
     return {
       generatedAt: now.toISOString(),
-      conversation: messages.map((message) => ({
-        id: message.id,
-        from: message.senderType === 'customer' ? 'owner' : 'relay',
-        text: maskPhones(message.content),
-        at: message.createdAt.toISOString(),
-      })),
       commitments: commitments.map((commitment) => ({
         id: commitment.id,
         clientName: commitment.clientName,
@@ -208,8 +203,8 @@ export class DemoService {
   }
 
   /**
-   * Clears the demo for a new rehearsal: commitments (with drafts, charges
-   * and payments), payments against the demo QR, and the owner conversation.
+   * Clears the demo for a new rehearsal: the demo business's commitments
+   * (with drafts, charges and payments) and payments against the demo QR.
    * The QR itself survives, so a printed or recorded QR stays payable.
    */
   async reset(token: string | null): Promise<ResetOutcome> {
@@ -222,7 +217,7 @@ export class DemoService {
       return { status: 'forbidden' };
     }
 
-    const result = await this.demo.reset(this.businessId, this.ownerPhone);
+    const result = await this.demo.reset(this.businessId);
     this.lastRefreshAt = null;
     logEvent('demo.reset', { ...result });
     return { status: 'reset', ...result };

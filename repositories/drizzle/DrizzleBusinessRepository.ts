@@ -1,6 +1,10 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { businesses } from '../../db/schema';
-import { IBusinessRepository, Business } from '../interfaces/IBusinessRepository';
+import {
+  DEMO_BUSINESS_NAME,
+  IBusinessRepository,
+  Business,
+} from '../interfaces/IBusinessRepository';
 
 export class DrizzleBusinessRepository implements IBusinessRepository {
   private readonly db: any;
@@ -28,5 +32,33 @@ export class DrizzleBusinessRepository implements IBusinessRepository {
       .limit(1);
 
     return result[0] || null;
+  }
+
+  async findOrCreateDemo(timezone: string): Promise<Business> {
+    const existing = await this.db
+      .select()
+      .from(businesses)
+      .where(and(eq(businesses.name, DEMO_BUSINESS_NAME), eq(businesses.isActive, false)))
+      .orderBy(asc(businesses.id))
+      .limit(1);
+
+    if (existing[0]) {
+      return existing[0];
+    }
+
+    // Two instances racing here may each insert a row; the oldest wins on
+    // every later read, so the extra row is inert.
+    await this.db
+      .insert(businesses)
+      .values({ name: DEMO_BUSINESS_NAME, timezone, isActive: false });
+
+    const [created] = await this.db
+      .select()
+      .from(businesses)
+      .where(and(eq(businesses.name, DEMO_BUSINESS_NAME), eq(businesses.isActive, false)))
+      .orderBy(asc(businesses.id))
+      .limit(1);
+
+    return created;
   }
 }
