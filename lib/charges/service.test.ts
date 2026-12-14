@@ -210,6 +210,16 @@ describe('ChargesService', () => {
       expect((await drafts.findById(draft.id))?.status).toBe('pending_owner');
     });
 
+    it('ignores a SÍ from another country that shares the owner’s last ten digits', async () => {
+      const commitment = await newCommitment();
+      const draft = await service().draftCharge({ commitmentId: commitment.id, kind: 'deposit' });
+
+      await expect(
+        service().confirmDraft(draft.id, { ...ownerSays('SÍ'), from: `91${OWNER_PHONE.slice(-10)}` })
+      ).rejects.toMatchObject({ code: 'NOT_OWNER' });
+      expect((await drafts.findById(draft.id))?.status).toBe('pending_owner');
+    });
+
     it('refuses text that is not a confirmation', async () => {
       const commitment = await newCommitment();
       const draft = await service().draftCharge({ commitmentId: commitment.id, kind: 'deposit' });
