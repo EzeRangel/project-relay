@@ -5,7 +5,7 @@ import { CONSOLE_COMMANDS, ReadOnlyCharges } from './console';
 
 describe('ReadOnlyCharges', () => {
   const charges: ChargesPort = new ReadOnlyCharges();
-  const message = { id: 'console-1', from: '526674794283', text: 'SÍ', receivedAt: new Date() };
+  const message = { id: 'console-1', from: '525550109876', text: 'SÍ', receivedAt: new Date() };
 
   it('drafts in memory only, so nothing is left for a later "SÍ"', async () => {
     const draft = await charges.draftCharge({ commitmentId: 7, kind: 'deposit' });

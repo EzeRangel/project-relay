@@ -6,7 +6,7 @@ const received = {
     id: 'wamid.HBgNNjY3NDc5NDI4MxUCABIYFjZDNjJFQjRDNjI0NkQ1RTY1QjM0QjI=',
     timestamp: '1796418213',
     type: 'text',
-    from: '526674794283',
+    from: '525550109876',
     text: { body: 'Cóbrale el anticipo a Ana' },
     kapso: {
       direction: 'inbound',
@@ -20,12 +20,12 @@ const received = {
   conversation: {
     id: 'conv_123',
     contact_name: 'Ezer',
-    phone_number: '526674794283',
+    phone_number: '525550109876',
     status: 'active',
-    phone_number_id: '597907523413541',
+    phone_number_id: '100000000000001',
   },
   is_new_conversation: false,
-  phone_number_id: '597907523413541',
+  phone_number_id: '100000000000001',
 };
 
 describe('parseKapsoWebhook', () => {
@@ -36,7 +36,7 @@ describe('parseKapsoWebhook', () => {
       kind: 'message',
       message: {
         messageId: received.message.id,
-        from: '526674794283',
+        from: '525550109876',
         text: 'Cóbrale el anticipo a Ana',
         type: 'text',
         timestamp: 1796418213,
@@ -57,10 +57,10 @@ describe('parseKapsoWebhook', () => {
         message: {
           id: 'wamid.456',
           type: 'text',
-          to: '526674794283',
+          to: '525550109876',
           kapso: { direction: 'outbound', status: 'delivered' },
         },
-        phone_number_id: '597907523413541',
+        phone_number_id: '100000000000001',
       },
       'whatsapp.message.delivered'
     );
@@ -74,7 +74,7 @@ describe('parseKapsoWebhook', () => {
         message: {
           id: 'wamid.789',
           type: 'image',
-          from: '526674794283',
+          from: '525550109876',
           image: { caption: 'Mira' },
           kapso: { direction: 'inbound', status: 'received' },
         },
@@ -91,7 +91,7 @@ describe('parseKapsoWebhook', () => {
         message: {
           id: 'wamid.790',
           type: 'text',
-          from: '526674794283',
+          from: '525550109876',
           text: { body: '   ' },
           kapso: { direction: 'inbound', status: 'received' },
         },
@@ -110,17 +110,17 @@ describe('parseKapsoWebhook', () => {
         text: { body: 'hola' },
         kapso: { direction: 'inbound', status: 'received' },
       },
-      conversation: { id: 'conv_1', phone_number: '526674794283' },
+      conversation: { id: 'conv_1', phone_number: '525550109876' },
     };
 
     const result = parseKapsoWebhook(payload, 'whatsapp.message.received');
 
-    expect(result.kind === 'message' && result.message.from).toBe('526674794283');
+    expect(result.kind === 'message' && result.message.from).toBe('525550109876');
   });
 
   it('ignores a payload with no message id', () => {
     const result = parseKapsoWebhook(
-      { message: { type: 'text', from: '526674794283', text: { body: 'hola' } } },
+      { message: { type: 'text', from: '525550109876', text: { body: 'hola' } } },
       'whatsapp.message.received'
     );
 

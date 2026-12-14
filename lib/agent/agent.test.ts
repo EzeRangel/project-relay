@@ -22,7 +22,7 @@ neonTesting();
 // full suite, with other files hitting Neon in parallel, 20 s is not enough.
 vi.setConfig({ testTimeout: 60_000 });
 
-const OWNER_PHONE = '526674794283';
+const OWNER_PHONE = '525550109876';
 const CLIENT_PHONE = '6691234567';
 // Monday, December 7, 2026, 10:00 in Mazatlán.
 const NOW = new Date('2026-12-07T17:00:00Z');

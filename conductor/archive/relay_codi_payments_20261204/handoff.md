@@ -67,7 +67,7 @@ Branch `feat/pivot-producto`, pushed to `origin` together with `refs/notes/commi
 
 ## Infrastructure facts and traps
 
-- **Database.** Vercel points at Neon branch **`dev`** (`br-rough-snow-at373e14`, endpoint `ep-sparkling-glade-atns0qp3`). It now holds the healed demo data: `charges` 1–2 `paid`, `commitments` 1–2 `confirmed`, two `payments`. `dev` is also the parent `neon-testing` clones for every test file, so demo data leaks into test branches. Before delivery: migrate and seed `production` (`br-icy-band-at5oskky`, the default branch, migration state unknown) and point Vercel there. Never point the demo at an ephemeral branch.
+- **Database.** Vercel points at Neon branch **`dev`** (its id lives in `NEON_PARENT_BRANCH_ID`). It now holds the healed demo data: `charges` 1–2 `paid`, `commitments` 1–2 `confirmed`, two `payments`. `dev` is also the parent `neon-testing` clones for every test file, so demo data leaks into test branches. Before delivery: migrate and seed `production` (the default branch, migration state unknown) and point Vercel there. Never point the demo at an ephemeral branch.
 - **`DEMO_AMOUNT_OVERRIDE_CENTS=1` must be set in Vercel.** Without it, a SÍ requests the full business amount. Pey has no sandbox and does not refund test-account payments.
 - **Pey paid pushes can predate the webhook.** A `PAID` transaction stays queryable, so polling is the safety net; never assume a missing webhook means an unpaid charge.
 - **`GET /transaction` returns the payer CLABE and tracking key** inside `metadata`. Polling uses only `id`, `status`, `amount`, `datePaid`; do not persist the rest.

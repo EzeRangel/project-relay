@@ -238,16 +238,16 @@ Observed webhook, `codi.pn.payment_received`:
 
 ### Kapso (WhatsApp)
 
-- Project `Relay-Test`, sandbox number `+56920403095`, phone number id `597907523413541`.
+- Project `Relay-Test`, sandbox number `+56920403095`, phone number id `100000000000001`.
 - Sandbox limitations: **no templates**, **one recipient** (the phone activated in the sandbox session), text and interactive messages.
 - The owner must activate a sandbox session (6-character code) before any outbound message. Sessions expire; reactivate immediately before recording.
 - Webhook event: `whatsapp.message.received`; signatures use the webhook `secret_key`.
 
 **Verified on December 4, 2026:**
 
-- Outbound send works: `POST https://api.kapso.ai/meta/whatsapp/v24.0/597907523413541/messages` with `X-API-Key`, HTTP 200, body `{ messages: [{ id: "wamid..." }] }`.
+- Outbound send works: `POST https://api.kapso.ai/meta/whatsapp/v24.0/100000000000001/messages` with `X-API-Key`, HTTP 200, body `{ messages: [{ id: "wamid..." }] }`.
 - The sandbox session was active, so no code was needed at send time.
-- Mexico mobile numbers gain a `1` after the country code: sending to `526674794283` resolves to `wa_id: 5216674794283`. Inbound `from` may carry that `1`, so senders are matched by the **last ten digits**, never by the full string.
+- Mexico mobile numbers gain a `1` after the country code: sending to `525550109876` resolves to `wa_id: 5215550109876`. Inbound `from` may carry that `1`, so senders are matched by the **last ten digits**, never by the full string.
 - The existing webhook (`a720bf48-f8a7-40bf-a68d-1d368720a17b`) is **inactive**, subscribes to `whatsapp.message.received`, and still points to the Tailscale URL. Its `secret_key` is a 64-character hex string, already stored locally.
 - Webhooks can be listed and updated through the Platform API (`/platform/v1/whatsapp/phone_numbers/{id}/webhooks`), so repointing does not require the dashboard.
 - The local end-to-end path was exercised on December 4: a payload signed with the real `secret_key` was posted to `POST /api/whatsapp/webhook`, the inbound message was persisted, and Kapso accepted the reply (`wamid` returned and stored).
@@ -314,7 +314,7 @@ GEMINI_LLM_MODEL=
 PEY_WEBHOOK_SECRET=
 PEY_BANK_ACCOUNT_ID=          # optional; omit to use the linked account
 KAPSO_WEBHOOK_SECRET=
-KAPSO_PHONE_NUMBER_ID=597907523413541
+KAPSO_PHONE_NUMBER_ID=100000000000001
 DEMO_RESET_TOKEN=
 DEMO_AMOUNT_OVERRIDE_CENTS=1  # 1 cent = $0.01 MXN
 CODI_EXPIRATION_SECONDS=360

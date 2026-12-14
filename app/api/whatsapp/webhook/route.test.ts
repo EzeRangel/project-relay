@@ -56,7 +56,7 @@ describe('POST /api/whatsapp/webhook', () => {
 
   it('acknowledges a delivery status without touching the database', async () => {
     const body = JSON.stringify({
-      message: { id: 'wamid.1', type: 'text', to: '526674794283', kapso: { direction: 'outbound' } },
+      message: { id: 'wamid.1', type: 'text', to: '525550109876', kapso: { direction: 'outbound' } },
     });
 
     const response = await POST(signedRequest(body, { event: 'whatsapp.message.delivered' }));

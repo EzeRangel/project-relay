@@ -41,7 +41,7 @@ The hackathon runs on the **Kapso sandbox**, which has no Meta templates and onl
 
 ### Flow A — deposit paid
 
-1. Owner declares `Ana Gómez, acrílicas …, anticipo $150, cel 6692727289`.
+1. Owner declares `Ana Gómez, acrílicas …, anticipo $150, cel 5550101234`.
 2. Owner says `SÍ`; Pey sends the CoDi push to Ana.
 3. Ana approves in her bank app.
 4. Pey's webhook (or polling) records the payment, advances the commitment to `confirmed` and notifies the owner.
@@ -130,11 +130,11 @@ Commitments store `client_phone` as ten digits because both declaration paths no
 
 | Input | Output | Why |
 | --- | --- | --- |
-| `6692727289` | `526692727289` | Normal stored form; add the country code. |
-| `526692727289` | `526692727289` | Already international; keep it. |
-| `5216692727289` | `526692727289` | Legacy Mexican mobile form; normalize to the form Kapso expects. |
+| `5550101234` | `525550101234` | Normal stored form; add the country code. |
+| `525550101234` | `525550101234` | Already international; keep it. |
+| `5215550101234` | `525550101234` | Legacy Mexican mobile form; normalize to the form Kapso expects. |
 | `669272728` | `null` | Too short; do not guess. |
-| `+1 669 272 7289` | `null` | Not a Mexican mobile; do not guess. |
+| `+1 555 010 1234` | `null` | Not a Mexican mobile; do not guess. |
 
 When `toMxInternational` returns `null`, the notifier returns `{ status: 'failed', error: 'invalid_phone' }` without calling Kapso, and the owner sees the invalid-destination warning.
 
@@ -175,7 +175,7 @@ Without a migration, a stronger guarantee is not possible. At-least-once deliver
 
 ## 10. Kapso operations
 
-- **Confirmed December 11, 2026:** the owner's phone and the client's test phone (`+52 669 272 7289`) both have active sandbox sessions, and the sandbox delivers to both. The older v0.2 note about a single recipient is obsolete.
+- **Confirmed December 11, 2026:** the owner's phone and the client's test phone (`+52 555 010 1234`) both have active sandbox sessions, and the sandbox delivers to both. The older v0.2 note about a single recipient is obsolete.
 - Sessions expire. Before a test or recording, both phones must be active; the client's phone reopens the 24-hour window by sending any message to the sandbox number. An activation code also counts as that message.
 - The sandbox has no templates. If the window is closed, Meta rejects the send with error `131047`; Relay records `client.notify.failed` and continues.
 - The destination is the number stored in the commitment. No deploy variable changes are required.
@@ -195,7 +195,7 @@ Without a migration, a stronger guarantee is not possible. At-least-once deliver
 11. The owner's message arrives before the client's in both flows; the failure warning arrives after the owner's confirmation.
 12. No log line contains the full phone, the message body, or the raw Kapso error body.
 13. `npm run test:run`, `npx tsc --noEmit`, and `npm run build` pass.
-14. A real $0.01 push to `6692727289` produces the client WhatsApp and the owner notification.
+14. A real $0.01 push to `5550101234` produces the client WhatsApp and the owner notification.
 
 ## 12. Risks
 

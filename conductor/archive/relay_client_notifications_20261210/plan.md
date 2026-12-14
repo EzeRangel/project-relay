@@ -65,7 +65,7 @@ Scope: the real WhatsApp flow only. No `/demo` UI or state changes beyond one fa
 
 - [ ] Task: Pre-flight (confirmed Dec 11: Kapso delivers to both phones). Confirm both sessions are active and send a "hola" from the client phone to reopen the 24-hour window
 - [ ] Task: Run one real deposit flow: declare Ana with a $0.01-capable push, say `SÍ`, approve from the client phone, and confirm the client receives the deposit message while the owner receives the current confirmation
-- [ ] Task: Run one real zero-deposit declaration to `6692727289` and confirm the order: owner reply first, client message second
+- [ ] Task: Run one real zero-deposit declaration to `5550101234` and confirm the order: owner reply first, client message second
 - [ ] Task: Exercise the failure path (client phone outside its session or window) and confirm the payment stands, `client.notify.failed` is logged with status/code only, and the owner sees the separate warning
 - [ ] Task: Deploy the change (owner action) and repeat the deposit flow against the production webhook
 - [ ] Task: Conductor - User Manual Verification 'Phase 5: Real End-to-End Verification' (Protocol in workflow.md)
@@ -81,7 +81,7 @@ Scope: the real WhatsApp flow only. No `/demo` UI or state changes beyond one fa
 
 ## Copy final y formato del número (cerrado 2026-12-14)
 
-**Formato del destino.** El teléfono se guarda nacional (diez dígitos) y el `52` se compone solo en el límite de Kapso. `toMxInternational` acepta diez dígitos, `52…` y el legado `521…` (le quita el `1` extra); cualquier otra forma devuelve `null`. `+52 669 272 7289` → `526692727289`. Verificado en `lib/phone.test.ts` y en el envío real que muestra el video de entrega (spec §10).
+**Formato del destino.** El teléfono se guarda nacional (diez dígitos) y el `52` se compone solo en el límite de Kapso. `toMxInternational` acepta diez dígitos, `52…` y el legado `521…` (le quita el `1` extra); cualquier otra forma devuelve `null`. `+52 555 010 1234` → `525550101234`. Verificado en `lib/phone.test.ts` y en el envío real que muestra el video de entrega (spec §10).
 
 **Copy (compuesto en código, nunca por el modelo).**
 

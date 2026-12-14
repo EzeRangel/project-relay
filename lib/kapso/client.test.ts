@@ -3,7 +3,7 @@ import { KapsoClient, KapsoError } from './client';
 
 const config = {
   apiKey: 'kapso-key',
-  phoneNumberId: '597907523413541',
+  phoneNumberId: '100000000000001',
   baseUrl: 'https://api.kapso.ai/meta/whatsapp',
   apiVersion: 'v24.0',
 };
@@ -28,18 +28,18 @@ describe('KapsoClient', () => {
     );
 
     const client = new KapsoClient(config);
-    const result = await client.sendText('+52 667 479 4283', 'Hola');
+    const result = await client.sendText('+52 555 010 9876', 'Hola');
 
     expect(result).toEqual({ messageId: 'wamid.sent' });
 
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://api.kapso.ai/meta/whatsapp/v24.0/597907523413541/messages');
+    expect(url).toBe('https://api.kapso.ai/meta/whatsapp/v24.0/100000000000001/messages');
     expect(init.method).toBe('POST');
     expect(init.headers['X-API-Key']).toBe('kapso-key');
     expect(JSON.parse(init.body)).toEqual({
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
-      to: '526674794283',
+      to: '525550109876',
       type: 'text',
       text: { body: 'Hola' },
     });
@@ -50,7 +50,7 @@ describe('KapsoClient', () => {
 
     const client = new KapsoClient(config);
 
-    expect(await client.sendText('526674794283', 'Hola')).toEqual({ messageId: null });
+    expect(await client.sendText('525550109876', 'Hola')).toEqual({ messageId: null });
   });
 
   it('throws a KapsoError carrying the status and the provider message', async () => {
@@ -63,7 +63,7 @@ describe('KapsoClient', () => {
 
     const client = new KapsoClient(config);
 
-    await expect(client.sendText('526674794283', 'Hola')).rejects.toMatchObject({
+    await expect(client.sendText('525550109876', 'Hola')).rejects.toMatchObject({
       name: 'KapsoError',
       status: 400,
       message: 'Recipient not in sandbox session',
@@ -79,7 +79,7 @@ describe('KapsoClient', () => {
     );
 
     const client = new KapsoClient(config);
-    const error = await client.sendText('526674794283', 'Hola').catch((err) => err);
+    const error = await client.sendText('525550109876', 'Hola').catch((err) => err);
 
     expect(error).toBeInstanceOf(KapsoError);
     expect(error.status).toBe(400);
@@ -91,7 +91,7 @@ describe('KapsoClient', () => {
 
     const client = new KapsoClient(config);
 
-    const error = await client.sendText('526674794283', 'Hola').catch((err) => err);
+    const error = await client.sendText('525550109876', 'Hola').catch((err) => err);
 
     expect(error).toBeInstanceOf(KapsoError);
     expect(error.status).toBe(502);
@@ -102,6 +102,6 @@ describe('KapsoClient', () => {
   it('refuses to send without a phone number id', async () => {
     const client = new KapsoClient({ ...config, phoneNumberId: '' });
 
-    await expect(client.sendText('526674794283', 'Hola')).rejects.toThrow(/phone number id/i);
+    await expect(client.sendText('525550109876', 'Hola')).rejects.toThrow(/phone number id/i);
   });
 });

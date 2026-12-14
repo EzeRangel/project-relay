@@ -21,7 +21,7 @@ neonTesting();
 
 const KAPSO_SECRET = 'rehearsal-kapso-secret';
 const PEY_SECRET = `whsec_${Buffer.from('rehearsal-pey-secret-key-32-bytes').toString('base64')}`;
-const OWNER_PHONE = '526674794283';
+const OWNER_PHONE = '525550109876';
 const CLIENT = 'Renata Ortiz';
 
 const sent: string[] = [];
@@ -43,7 +43,7 @@ beforeAll(() => {
     KAPSO_WEBHOOK_SECRET: KAPSO_SECRET,
     PEY_WEBHOOK_SECRET: PEY_SECRET,
     KAPSO_API_KEY: 'rehearsal',
-    KAPSO_PHONE_NUMBER_ID: '597907523413541',
+    KAPSO_PHONE_NUMBER_ID: '100000000000001',
     DEMO_RESET_TOKEN: 'rehearsal-reset',
   });
   // Deterministic commands only: the model must never be needed.
@@ -91,9 +91,9 @@ async function owner(text: string): Promise<{ status: string; reply?: string }> 
       text: { body: text },
       kapso: { direction: 'inbound', status: 'received' },
     },
-    conversation: { phone_number: OWNER_PHONE, phone_number_id: '597907523413541' },
+    conversation: { phone_number: OWNER_PHONE, phone_number_id: '100000000000001' },
     is_new_conversation: false,
-    phone_number_id: '597907523413541',
+    phone_number_id: '100000000000001',
   });
   const signature = createHmac('sha256', KAPSO_SECRET).update(body).digest('hex');
 
