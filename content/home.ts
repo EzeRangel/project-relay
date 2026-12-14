@@ -54,10 +54,15 @@ export const home = {
 
   features: {
     title: "Todo pasa en el chat que ya usas.",
-    /** `{business}` se reemplaza por el negocio elegido. */
+    /** `{business}` se reemplaza por el negocio de `week`. */
     intro:
       "Hoy pides el anticipo, tu cliente te manda una foto de la transferencia y tú abres el banco para ver si de verdad llegó. Con Relay, así se ve una semana de {business}, del primer mensaje al corte del sábado.",
-    switchLabel: "Ver la semana de",
+    /**
+     * Semana que se muestra. El selector entre negocios se quitó mientras
+     * Relay atienda un solo tipo de negocio; `weeks` guarda las demás para
+     * cuando vuelva.
+     */
+    week: "barber",
     /** Una nota por paso de la semana. `{name}` es el cliente del ejemplo. */
     notes: [
       {
@@ -93,7 +98,7 @@ export const home = {
         answer: "No. Todo pasa en el WhatsApp que ya usas en tu celular.",
       },
     ],
-    /** La misma semana en dos negocios: los ejemplos siempre van en par. */
+    /** La misma semana en varios negocios. Hoy solo se muestra `week`. */
     weeks: [
       {
         id: "nails",

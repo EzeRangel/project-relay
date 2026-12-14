@@ -6,11 +6,6 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
 import { RelayLogo } from "@/components/RelayLogo";
 import { ChatBubble } from "@/components/ui/chat-bubble";
 import { AltArrowDownIcon } from "@/components/ui/icons";
@@ -125,10 +120,8 @@ function Objection({ question, answer }: { question: string; answer: string }) {
 }
 
 export function Features() {
-  const { title, intro, switchLabel, notes, weeks } = home.features;
-  const [weekId, setWeekId] = React.useState<string>(weeks[0].id);
-  const week = weeks.find((w) => w.id === weekId) ?? weeks[0];
-  const switchLabelId = React.useId();
+  const { title, intro, notes, weeks } = home.features;
+  const week = weeks.find((w) => w.id === home.features.week) ?? weeks[0];
   const last = week.steps.length - 1;
 
   return (
@@ -137,28 +130,6 @@ export function Features() {
         <div className="flex max-w-[640px] flex-col gap-4">
           <SectionTitle>{title}</SectionTitle>
           <p className="text-body-l text-ink-muted">{fill(intro, week)}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <span id={switchLabelId} className="text-label font-normal text-ink-muted">
-              {switchLabel}
-            </span>
-            <SegmentedControl
-              aria-labelledby={switchLabelId}
-              value={weekId}
-              onValueChange={(value) => value && setWeekId(value)}
-              className="relative isolate inline-flex gap-1 rounded-full border border-line bg-surface p-1"
-            >
-              <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-full border border-noche bg-crema transition-[left,width] duration-200 not-data-visible:hidden data-[activation-direction=none]:transition-none motion-reduce:transition-none" />
-              {weeks.map((w) => (
-                <SegmentedControlItem
-                  key={w.id}
-                  value={w.id}
-                  className="min-h-11 rounded-full px-4 text-body font-semibold text-ink-muted transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:text-noche"
-                >
-                  {w.business}
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-          </div>
         </div>
 
         <div className="flex flex-col">
