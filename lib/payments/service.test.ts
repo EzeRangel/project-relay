@@ -272,6 +272,72 @@ describe('PaymentsService Integration Tests', () => {
     expect(all).toHaveLength(2);
   });
 
+  describe('underpayments', () => {
+    it('records a push paid for less than charged without confirming the commitment', async () => {
+      const commitment = await newCommitment();
+      const charge = await newPushCharge(commitment.id, 'txn-short', {
+        amountCents: 15000,
+        chargedAmountCents: 15000,
+      });
+
+      const result = await service.handleWebhook(
+        'wh-short',
+        pushEvent('txn-short', { amountCents: 1 })
+      );
+
+      expect(result).toMatchObject({ status: 'recorded', clientConfirmation: null });
+      expect(await paymentRepo.findByChargeId(charge.id)).toHaveLength(1);
+      expect((await chargeRepo.findById(charge.id))?.status).toBe('failed');
+      expect(await commitmentRepo.findById(commitment.id)).toMatchObject({
+        paidAmountCents: 0,
+        status: 'awaiting_deposit',
+      });
+      expect(notifyOwner).toHaveBeenCalledWith(
+        '⚠️ Ana Gómez pagó $0.01 de $150. El lugar sigue sin apartar.'
+      );
+      expect(notifyClient).not.toHaveBeenCalled();
+    });
+
+    it('still confirms when the transfer matches the demo amount sent to Pey', async () => {
+      const commitment = await newCommitment();
+      await newPushCharge(commitment.id, 'txn-demo', { chargedAmountCents: 1 });
+
+      await service.handleWebhook('wh-demo', pushEvent('txn-demo', { amountCents: 1 }));
+
+      expect((await commitmentRepo.findById(commitment.id))?.status).toBe('confirmed');
+    });
+
+    it('records a QR paid for less than its amount without advancing the commitment', async () => {
+      const commitment = await newCommitment();
+      const charge = await chargeRepo.create({
+        commitmentId: commitment.id,
+        method: 'codi_qr',
+        amountCents: 15000,
+        chargedAmountCents: 15000,
+        concept: 'Anticipo Acrilicas',
+        peyChargeId: 'qr-short',
+        status: 'pending',
+        expiresAt: null,
+      });
+
+      await service.handleWebhook('wh-qr-short', {
+        type: 'codi.qr.payment_received',
+        transactionId: 'txn-qr-short',
+        amountCents: 100,
+        datePaid: new Date('2026-12-05T04:29:02Z'),
+        concept: 'Anticipo Acrilicas',
+        codiQrId: 'qr-short',
+        payload: { type: 'codi.qr.payment_received' },
+      });
+
+      expect((await chargeRepo.findById(charge.id))?.status).toBe('pending');
+      expect(await commitmentRepo.findById(commitment.id)).toMatchObject({
+        paidAmountCents: 0,
+        status: 'awaiting_deposit',
+      });
+    });
+  });
+
   it('acknowledges an unknown transaction without recording a payment', async () => {
     const result = await service.handleWebhook('wh-unknown', pushEvent('txn-unknown'));
 
