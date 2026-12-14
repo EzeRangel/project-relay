@@ -64,3 +64,33 @@ Cuando un push vence sin pago, el cobro pasa a `expired` solo al consultarlo (po
 **Qué pasa.** `statusAfterPayment` (`lib/payments/service.ts`) solo pasa a `settled` desde `completed`, y a `completed` se llega al preparar el cobro del saldo. Si el anticipo cubre el total, el pago deja la cita en `confirmed` sin nada por cobrar: nunca llega a `settled`, la clienta recibe «apartada» y no «liquidada», y la cita sigue abierta para las búsquedas por nombre (`OPEN_STATUSES`). El resumen semanal no se afecta porque calcula con montos, no con el estado. Es anterior a las notificaciones al cliente.
 
 **Cómo resolverlo.** En `statusAfterPayment`, si el pago cubre el total, pasar directo a `settled` aunque venga de `awaiting_deposit` o `confirmed`, y avisar «liquidada».
+
+## 9. El cliente no puede responder a Relay
+
+**Qué pasa.** El webhook de Kapso solo acepta mensajes del número del negocio (`DEMO_OWNER_PHONE`); cualquier respuesta del cliente al aviso se ignora. La confirmación es de una sola vía y el negocio sigue enterándose por WhatsApp aparte si la clienta contesta.
+
+**Cómo resolverlo.** Decidir si un mensaje entrante del cliente se reenvía al negocio, se registra como parte de la conversación o abre un flujo de atención. Requiere identificar al cliente por teléfono y separar sus mensajes de los del dueño.
+
+## 10. Sin plantillas de Meta, el aviso solo funciona en el sandbox
+
+**Qué pasa.** El sandbox de Kapso no tiene plantillas y solo entrega texto libre dentro de la ventana de 24 horas. Fuera de la ventana, Meta rechaza el envío con `131047`; Relay lo registra como `client.notify.failed` y el pago o la cita siguen su curso, pero el cliente no recibe nada.
+
+**Cómo resolverlo.** Aprobar una plantilla de Meta y un número de producción para los avisos que inician conversación, o mantener la confirmación como capacidad de sandbox hasta tenerlos.
+
+## 11. Los pagos parciales no están modelados
+
+**Qué pasa.** Un pago se asume que cubre su cobro completo: la cita avanza por `charge.amount_cents`, no por lo que llegó, y la confirmación dice el monto de negocio del cobro. Con los links de pago (que hoy no se registran) el problema es latente; con un pago parcial real, el aviso mentiría sobre lo recibido y la cita avanzaría de más.
+
+**Cómo resolverlo.** Modelar pagos parciales antes de aceptar links o de permitir más de un pago por cobro, y componer la confirmación con el monto efectivamente liquidado.
+
+## 12. Recordatorios y cancelaciones al cliente no existen
+
+**Qué pasa.** Este track solo confirma lo que ya pasó: apartado, anticipo recibido o saldo liquidado. No hay recordatorio previo a la cita ni aviso cuando el negocio cancela o mueve la cita.
+
+**Cómo resolverlo.** Track separado. Los recordatorios y cancelaciones inician conversación, así que dependen de las plantillas de Meta del punto 10.
+
+## 13. Deuda documental del cierre
+
+**Qué pasa.** `conductor/product-guidelines.md` pide emojis y negritas; el copy de las confirmaciones es plano por decisión deliberada y quedó diferido. Además, `AGENTS.md` sigue diciendo que `appointments` es la entidad central y no lista `commitments`, `charges`, `payments` ni `webhook_events`.
+
+**Cómo resolverlo.** Aplicar el formato de `product-guidelines.md` al copy cuando se apruebe, y actualizar `AGENTS.md` en una pasada de documentación.

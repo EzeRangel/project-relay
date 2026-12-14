@@ -74,7 +74,28 @@ Scope: the real WhatsApp flow only. No `/demo` UI or state changes beyond one fa
 
 ## Phase 6: Close-Out
 
-- [ ] Task: Record the final message copy and the verified number format in this plan
-- [ ] Task: Add the client-inbound, template, partial-payment, and reminder/cancellation limitations to `docs/PENDIENTES.md` (the at-most-once delivery limitation is already recorded as item 7)
-- [ ] Task: Note the deferred `product-guidelines.md` copy formatting and the stale `AGENTS.md` framing for a later docs pass
-- [ ] Task: Conductor - User Manual Verification 'Phase 6: Close-Out' (Protocol in workflow.md)
+- [x] Task: Record the final message copy and the verified number format in this plan [e491e83]
+- [x] Task: Add the client-inbound, template, partial-payment, and reminder/cancellation limitations to `docs/PENDIENTES.md` (the at-most-once delivery limitation is already recorded as item 7) [e491e83]
+- [x] Task: Note the deferred `product-guidelines.md` copy formatting and the stale `AGENTS.md` framing for a later docs pass [e491e83]
+- [x] Task: Conductor - User Manual Verification 'Phase 6: Close-Out' (Protocol in workflow.md) [e491e83] — cierre solicitado por el usuario (2026-12-14)
+
+## Copy final y formato del número (cerrado 2026-12-14)
+
+**Formato del destino.** El teléfono se guarda nacional (diez dígitos) y el `52` se compone solo en el límite de Kapso. `toMxInternational` acepta diez dígitos, `52…` y el legado `521…` (le quita el `1` extra); cualquier otra forma devuelve `null`. `+52 669 272 7289` → `526692727289`. Verificado en `lib/phone.test.ts` y en el envío real que muestra el video de entrega (spec §10).
+
+**Copy (compuesto en código, nunca por el modelo).**
+
+- Apartado sin anticipo:
+  `Hola {nombre}: tu cita de {servicio} quedó apartada para {cuándo}. Te esperamos.`
+- Anticipo recibido:
+  `Hola {nombre}: recibimos tu anticipo de {monto}. Tu cita de {servicio} quedó apartada para {cuándo}. Te esperamos.`
+- Saldo liquidado:
+  `Hola {nombre}: recibimos tu pago de {monto}. Tu cita de {servicio} del {cuándo} quedó liquidada. Gracias.`
+- Aviso al negocio si falla el envío:
+  `No pude avisarle a {nombre} por WhatsApp.` / `No tengo un teléfono válido de {nombre}, no pude avisarle.`
+- Respuesta del negocio sin anticipo:
+  `Anoté: {resumen}.` + salto de línea + `La cita queda apartada.`
+- Teléfono inválido:
+  `El celular de la clienta debe tener 10 dígitos. ¿Me lo pasas?`
+
+`{monto}` usa `formatPesos` (`$150.00`); `{cuándo}` usa `formatWhen` (`jue 10 dic, 5:00 pm`). Sin emoji ni markdown.
