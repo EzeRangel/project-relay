@@ -13,7 +13,7 @@ This document details the tech stack used in Project Relay.
 ## Pivot Additions (2026-12-04)
 
 The CoDi payments pivot adds the following technologies. See
-`tracks/relay_codi_payments_20261204/spec.md` for the full rationale.
+`archive/relay_codi_payments_20261204/spec.md` for the full rationale.
 
 - **Payments**: Pey CoDi API (`https://api.pey.mx`). Production only; test
   with $0.01 MXN. Auth via `Authorization: Bearer`.
