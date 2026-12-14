@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Project codename: **Relay**
 
-Relay is a WhatsApp-first AI receptionist for appointment-based businesses. The MVP focuses on helping small businesses (starting with nail salons) reduce no-shows, automate appointment confirmations, and save time managing conversations.
+Relay is a WhatsApp assistant for appointment-based businesses, starting with nail salons and barbershops. The owner writes the appointment the way they would tell an assistant; Relay records a commitment, computes the deposit, sends a CoDi charge after the owner confirms with `SÍ`, and tells both the owner and the client when the bank confirms the payment.
 
 The product is intentionally simple. It is **not** a complete scheduling platform or CRM. Every feature must directly support one of these goals:
 
@@ -22,13 +22,17 @@ The product is intentionally simple. It is **not** a complete scheduling platfor
 
 ## Tech Stack
 
-- Framework: Next.js
-- Database: PostgreSQL
+- Framework: Next.js 16 (App Router)
+- Runtime: Node.js
+- Database: PostgreSQL (Neon serverless)
 - ORM: Drizzle ORM
-- Messaging: Kapso (WhatsApp)
+- Messaging: Kapso (WhatsApp sandbox)
+- Payments: Pey CoDi API
+- LLM: Google Gemini with function calling (REST)
+- Validation: zod
 - UI: Tailwind CSS v4 + Vercel UI SDK (`@ui-sdk/react`)
 - Icons: Solar Icons (`@solar-icons/react`), curados en `components/ui/icons.tsx`
-- Runtime: Node.js
+- Testing: Vitest + `neon-testing`
 
 ## UI & Design System
 
@@ -42,6 +46,7 @@ The visual system is defined in `docs/DESIGN.md` (normative tokens) and installe
 - `components/ui/icons.tsx` — curated icon set. `outline` (2px) is the default; `line-duotone` is reserved for editorial blocks; `solid` only over a color fill.
 - `components/home/*` + `content/home.ts` — homepage sections and copy. Brand voice in `docs/design-system/BRANDBOOK.md`.
 - `app/design/page.tsx` — living reference at `/design`.
+- `app/demo/page.tsx` + `components/demo/*` — public demo: fixed $0.01 QR, jury console, 2 s polling. It is a hackathon artifact, not a product feature.
 
 Rules:
 
@@ -82,11 +87,19 @@ Start production server:
 npm run start
 ```
 
+Type check:
+
+```bash
+npx tsc --noEmit
+```
+
 Lint:
 
 ```bash
 npm run lint
 ```
+
+`npm run lint` currently reports pre-existing `db: any` errors in `repositories/` and the legacy v0.1 code (50 errors, mostly `no-explicit-any`). Do not treat them as a regression; lint touched files with `npx eslint <paths>` and keep new code clean.
 
 ## Testing
 
@@ -119,6 +132,7 @@ These allow the test setup to communicate with Neon's API to provision and destr
 - Before running the tests in a file, `neon-testing` automatically clones a temporary branch from the parent branch `dev` (which contains the migrated schema and seed data).
 - The ephemeral branch's connection URI is dynamically injected into `process.env.DATABASE_URL` for the database client.
 - Once all tests in the file complete, the ephemeral branch is automatically deleted.
+- `vitest.config.mts` caps parallel test files at 4 and uses 20 s test / 30 s hook timeouts because every database assertion pays a websocket round trip to Neon.
 
 ---
 
@@ -127,90 +141,74 @@ These allow the test setup to communicate with Neon's API to provision and destr
 The backend follows a service-oriented architecture.
 
 ```
-Kapso Webhook
-        │
-        ▼
-Route Handler
-        │
-        ▼
-Conversation Router
-        │
-        ▼
-Application Service
-        │
-        ▼
-Repository
-        │
-        ▼
-PostgreSQL
+Kapso webhook ──▶ Route Handler ──▶ WhatsAppService ──▶ RelayAgent (Gemini tools)
+Pey webhook   ──▶ Route Handler ──▶ PaymentsService
+                                            │
+                                            ▼
+                                   Application services
+                          (Commitments, Charges, Payments)
+                                            │
+                                            ▼
+                                      Repositories
+                                            │
+                                            ▼
+                                       PostgreSQL
 ```
 
 Business logic must never live inside Route Handlers.
 
-## Conversation Flow
+## Agent Flow
 
-The MVP does **not** use AI agents or tool calling.
+The owner is the only allowed sender (`DEMO_OWNER_PHONE`). `WhatsAppService` deduplicates inbound messages by WhatsApp message id and stores the conversation before replying.
 
-Instead, conversations are deterministic and implemented as a finite state machine.
+- A deterministic command layer handles the demo commands before the model.
+- Gemini function calling selects tools: `declare_commitment`, `draft_charge`, `execute_charge`, `charge_fallback`, `cancel_commitment`, `weekly_summary`, and `payment_status`.
+- Amounts, phone numbers, and the `SÍ` confirmation are produced in code, never by the model. A charge executes only after an owner message matching the confirmation pattern that arrives after the draft exists.
+- Replies that mention money are written in code. The model's own text is used only when it calls no tool, which is how it asks for missing data.
+- Client payment confirmations are composed in code and sent after the owner's reply. A failed client send never undoes a payment or a declaration; the owner gets a separate warning.
 
-Typical flow:
-
-```
-START
- ↓
-SERVICE
- ↓
-DATE
- ↓
-TIME
- ↓
-CONFIRMATION
- ↓
-BOOKED
-```
-
-The current conversation state is stored in the database.
-
-Incoming messages are routed using the current state instead of allowing an LLM to make business decisions.
+The v0.1 finite state machine (`services/conversation/ConversationEngine.ts`), `BookingService`, `ReminderService`, and the `appointments` tables are legacy. The current WhatsApp webhook does not use them.
 
 ## Background Jobs
 
-A single cron job runs every minute.
-
-Its only responsibility is processing pending jobs.
-
-Supported job types:
-
-- appointment.reminder
-- appointment.followup
-
-Future jobs should be added by introducing new handlers instead of creating additional cron jobs.
+No cron is wired in the current flow. Reminders and cancellations are pending capabilities (`docs/PENDIENTES.md`). The `jobs` table and `DrizzleJobRepository` remain from v0.1; do not assume a job runner exists. When jobs are added, introduce a handler per job type instead of creating additional cron jobs.
 
 ## Database
 
-Core entities:
+v0.2 core entities:
 
-- businesses
-- business_schedules
-- business_settings
-- services
-- customers
-- appointments
-- appointment_services
-- conversations
-- messages
-- jobs
+- `commitments` — what the client owes: client, service, date, total, deposit.
+- `charge_drafts` — a charge waiting for the owner's `SÍ`.
+- `charges` — a request to pay (push, QR or link). Not a payment.
+- `payments` — a settled CoDi transfer, keyed by Pey's `transactionId`.
+- `webhook_events` — idempotency for Pey and Kapso deliveries.
 
-Appointments are the central entity of the application.
+Conversation and business data:
+
+- `businesses`
+- `business_schedules`
+- `business_settings`
+- `services`
+- `customers`
+- `conversations`
+- `messages`
+- `jobs`
+
+v0.1 legacy tables: `appointments` and `appointment_services`.
+
+**Commitments are the central entity of the current flow.** `appointments` is the v0.1 booking model and is not used by the WhatsApp agent.
 
 ## Design Principles
 
 - Keep the MVP as small as possible.
 - Prefer deterministic business logic.
-- AI should assist with language understanding, not business decisions.
+- Money is decided by code, never by the model.
+- The model never produces an amount, a phone number, or the `SÍ` confirmation.
+- AI assists with language understanding, not business decisions.
 - Route Handlers remain thin.
 - Business logic belongs in services.
 - Services communicate with repositories only.
+- Never persist the payer's CLABE, tracking key, or the raw provider payload.
 - Keep infrastructure inexpensive until product-market fit.
 - Optimize for simplicity and maintainability over abstraction.
 
