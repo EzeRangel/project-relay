@@ -1,6 +1,6 @@
 "use client";
 
-import { Commitments, OwnerChat, Payments, Summary } from "./live-panel";
+import { Commitments, Payments, Summary } from "./live-panel";
 import { DemoSteps } from "./steps";
 import { useConsole, type ConsoleCommand } from "./use-console";
 import { useDemoQr } from "./use-demo-qr";
@@ -57,15 +57,14 @@ export function DemoBoard({
             Panel del negocio.
           </h2>
           <p className="text-body-l text-ink-muted">
-            Lo que ve el negocio, con los datos reales de la demo. Se actualiza
-            cada dos segundos.
+            Lo que ve el negocio, con las citas y los pagos de la demo. Se
+            actualiza cada dos segundos.
           </p>
         </div>
         <Summary summary={state?.summary ?? null} />
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-2">
           <Commitments commitments={state?.commitments ?? null} />
           <Payments state={state} fresh={fresh} />
-          <OwnerChat conversation={state?.conversation ?? null} />
         </div>
       </section>
     </div>

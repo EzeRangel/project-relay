@@ -44,10 +44,11 @@ El QR es fijo y reutilizable: cada pago se registra por separado y no toca ningu
 
 ## Qué ver en el panel del negocio
 
+El panel muestra un negocio de demostración, separado del negocio real: solo las citas que registras en el paso 1 y los pagos al QR. La conversación real de WhatsApp y los datos de clientes reales no se publican; ese flujo se ve en el video de la entrega.
+
 - **Cobrado esta semana / Por cobrar / Citas sin falta**: el resumen semanal del negocio.
 - **Citas con anticipo**: cada cita con su estado («Por cobrar anticipo», «Anticipo pagado», «Cancelada»…) y cuánto se ha pagado del total.
-- **Pagos recibidos**: los pagos CoDi registrados, con su hora, incluidos los de los cobros push reales.
-- **Conversación del negocio**: el historial de WhatsApp entre el negocio y Relay.
+- **Pagos recibidos**: los pagos CoDi al QR de la demo, con su hora.
 
 ## Cómo usa Relay CoDi y la API de Pey
 

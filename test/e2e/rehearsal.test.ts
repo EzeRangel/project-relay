@@ -209,8 +209,18 @@ describe('End-to-end rehearsal (REHEARSAL=1)', { timeout: 120_000 }, () => {
     const balanceTxn = pey().transactionIds().at(-1)!;
     pey().pay(balanceTxn);
     const state = await demoState();
-    const card = state.commitments.find((c: { clientName: string }) => c.clientName === CLIENT);
-    expect(card).toMatchObject({ status: 'settled', paidCents: 45000, totalCents: 45000 });
+    // The public panel runs as the demo business: the owner's client is
+    // settled in the database but never shown there.
+    expect(JSON.stringify(state)).not.toContain(CLIENT);
+    const { db } = await import('../../db');
+    const { commitments } = await import('../../db/schema');
+    const { eq } = await import('drizzle-orm');
+    const [settled] = await db.select().from(commitments).where(eq(commitments.clientName, CLIENT));
+    expect(settled).toMatchObject({
+      status: 'settled',
+      paidAmountCents: 45000,
+      totalAmountCents: 45000,
+    });
     // The demo factory is wired too: polling confirms the balance to the client.
     expect(sent.at(-2)).toContain('Saldo liquidado');
     expect(sent.at(-1)).toMatch(
@@ -251,7 +261,6 @@ describe('End-to-end rehearsal (REHEARSAL=1)', { timeout: 120_000 }, () => {
     expect(qr.amountCents).toBe(1);
     // The branch is cloned from `dev`, which may already hold the real demo
     // QR; either way the stored charge carries the id Pey's webhook sends.
-    const { db } = await import('../../db');
     const demoQr = await new DrizzleChargeRepository(db).findDemoQr();
     const codiQrId = demoQr!.peyChargeId!;
     const qrPaid = await peyWebhook({
@@ -268,5 +277,6 @@ describe('End-to-end rehearsal (REHEARSAL=1)', { timeout: 120_000 }, () => {
     expect(panel.payments[0]).toMatchObject({ amountCents: 1, demoQr: true });
     expect(JSON.stringify(panel)).not.toContain('6691234567');
     expect(JSON.stringify(panel)).not.toContain('6697654321');
+    expect(JSON.stringify(panel)).not.toContain(NO_DEPOSIT_CLIENT);
   });
 });

@@ -34,6 +34,8 @@ const TIME_ZONE = 'America/Mazatlan';
 describe('DemoService Integration Tests', () => {
   let dbClient: ReturnType<typeof drizzle>;
   let businessId: number;
+  /** The owner's real business: the demo must never read or change it. */
+  let otherBusinessId: number;
   let chargeRepo: DrizzleChargeRepository;
   let commitmentRepo: DrizzleCommitmentRepository;
   let paymentRepo: DrizzlePaymentRepository;
@@ -60,6 +62,12 @@ describe('DemoService Integration Tests', () => {
       .values({ name: 'Demo Test Salon', timezone: TIME_ZONE })
       .returning();
     businessId = business.id;
+
+    const [other] = await dbClient
+      .insert(businesses)
+      .values({ name: 'Owner Real Salon', timezone: TIME_ZONE })
+      .returning();
+    otherBusinessId = other.id;
   });
 
   beforeEach(async () => {
@@ -129,14 +137,15 @@ describe('DemoService Integration Tests', () => {
     });
   }
 
+  /** The owner's real WhatsApp history, in the owner's own business. */
   async function ownerConversation(texts: Array<[sender: 'customer' | 'bot', text: string]>) {
     const [customer] = await dbClient
       .insert(customers)
-      .values({ businessId, phone: `521${OWNER_PHONE.slice(-10)}` })
+      .values({ businessId: otherBusinessId, phone: `521${OWNER_PHONE.slice(-10)}` })
       .returning();
     const [conversation] = await dbClient
       .insert(conversations)
-      .values({ businessId, customerId: customer.id })
+      .values({ businessId: otherBusinessId, customerId: customer.id })
       .returning();
 
     for (const [senderType, content] of texts) {
@@ -217,12 +226,8 @@ describe('DemoService Integration Tests', () => {
   });
 
   describe('state', () => {
-    it('returns commitments without client phones and masks phones in the conversation', async () => {
+    it('returns commitments without client phones', async () => {
       await newCommitment();
-      await ownerConversation([
-        ['customer', 'Ana Gómez, acrílicas el jueves a las 5, son 450, que deje 150, su cel 669 123 4567.'],
-        ['bot', 'Anoté: Ana Gómez · Acrílicas.'],
-      ]);
 
       const state = await demo().getState();
 
@@ -236,27 +241,28 @@ describe('DemoService Integration Tests', () => {
         status: 'awaiting_deposit',
       });
       expect(JSON.stringify(state)).not.toContain('6691234567');
-      expect(JSON.stringify(state)).not.toContain('669 123 4567');
-      expect(state.conversation.map((message) => message.from)).toEqual(['owner', 'relay']);
-      expect(state.conversation[0].text).toContain('4567');
     });
 
-    it('only shows the owner conversation', async () => {
-      const [stranger] = await dbClient
-        .insert(customers)
-        .values({ businessId, phone: '5215512345678' })
-        .returning();
-      const [conversation] = await dbClient
-        .insert(conversations)
-        .values({ businessId, customerId: stranger.id })
-        .returning();
-      await dbClient
-        .insert(messages)
-        .values({ conversationId: conversation.id, senderType: 'customer', content: 'hola' });
+    it('never exposes the owner’s WhatsApp conversation', async () => {
+      await ownerConversation([
+        ['customer', 'Sol Beltrán, acrílicas mañana a las 2, su cel 669 272 7289'],
+        ['bot', 'Anoté: Sol Beltrán · Acrílicas.'],
+      ]);
 
       const state = await demo().getState();
 
-      expect(state.conversation).toEqual([]);
+      expect(state).not.toHaveProperty('conversation');
+      expect(JSON.stringify(state)).not.toContain('Sol Beltrán');
+    });
+
+    it('only shows the demo business, never another business’s clients', async () => {
+      await newCommitment({ businessId: otherBusinessId, clientName: 'Clienta Real' });
+      await newCommitment();
+
+      const state = await demo().getState();
+
+      expect(state.commitments.map((commitment) => commitment.clientName)).toEqual(['Ana Gómez']);
+      expect(JSON.stringify(state)).not.toContain('Clienta Real');
     });
 
     it('polls Pey at most every 10 seconds, and only while a push is pending', async () => {
@@ -416,12 +422,21 @@ describe('DemoService Integration Tests', () => {
 
       const result = await service.reset(RESET_TOKEN);
 
-      expect(result.status).toBe('reset');
+      expect(result).toEqual({ status: 'reset', commitments: 1, payments: 1 });
       expect(await commitmentRepo.findByBusinessId(businessId)).toEqual([]);
       expect(await paymentRepo.listRecent(10)).toEqual([]);
-      expect(await dbClient.select().from(messages)).toEqual([]);
       expect((await chargeRepo.findById(qr.chargeId))?.status).toBe('pending');
       expect((await service.getDemoQr()).chargeId).toBe(qr.chargeId);
+    });
+
+    it('never touches the owner’s business or WhatsApp history', async () => {
+      const { service } = await seedDemoData();
+      await newCommitment({ businessId: otherBusinessId, clientName: 'Clienta Real' });
+
+      await service.reset(RESET_TOKEN);
+
+      expect(await commitmentRepo.findByBusinessId(otherBusinessId)).toHaveLength(1);
+      expect(await dbClient.select().from(messages)).toHaveLength(1);
     });
   });
 });

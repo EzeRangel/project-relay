@@ -1,9 +1,7 @@
-import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
-import { charges, commitments, conversations, customers, messages, payments } from '../../db/schema';
-import { lastTenDigits } from '../../lib/phone';
+import { desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { charges, commitments, payments } from '../../db/schema';
 import type {
   DemoChargeRow,
-  DemoMessageRow,
   DemoPaymentRow,
   DemoResetResult,
   IDemoRepository,
@@ -30,26 +28,6 @@ export class DrizzleDemoRepository implements IDemoRepository {
       .where(eq(commitments.businessId, businessId))
       .orderBy(desc(commitments.id))
       .limit(limit);
-  }
-
-  async listOwnerMessages(
-    businessId: number,
-    ownerPhone: string,
-    limit: number
-  ): Promise<DemoMessageRow[]> {
-    const rows: DemoMessageRow[] = await this.db
-      .select({
-        id: messages.id,
-        senderType: messages.senderType,
-        content: messages.content,
-        createdAt: messages.createdAt,
-      })
-      .from(messages)
-      .where(inArray(messages.conversationId, this.ownerConversationIds(businessId, ownerPhone)))
-      .orderBy(desc(messages.createdAt), desc(messages.id))
-      .limit(limit);
-
-    return rows.reverse();
   }
 
   async listRecentCharges(businessId: number, limit: number): Promise<DemoChargeRow[]> {
@@ -94,7 +72,7 @@ export class DrizzleDemoRepository implements IDemoRepository {
       .limit(limit);
   }
 
-  async reset(businessId: number, ownerPhone: string): Promise<DemoResetResult> {
+  async reset(businessId: number): Promise<DemoResetResult> {
     return await this.db.transaction(async (tx: Db) => {
       const orphanCharges = tx
         .select({ id: charges.id })
@@ -120,15 +98,9 @@ export class DrizzleDemoRepository implements IDemoRepository {
         .where(eq(commitments.businessId, businessId))
         .returning({ id: commitments.id });
 
-      const deletedMessages = await tx
-        .delete(messages)
-        .where(inArray(messages.conversationId, this.ownerConversationIds(businessId, ownerPhone, tx)))
-        .returning({ id: messages.id });
-
       return {
         commitments: deletedCommitments.length,
         payments: deletedPayments.length,
-        messages: deletedMessages.length,
       };
     });
   }
@@ -136,19 +108,5 @@ export class DrizzleDemoRepository implements IDemoRepository {
   /** Charges of the business, plus those without a commitment (the demo QR). */
   private ofBusiness(businessId: number) {
     return or(isNull(charges.commitmentId), eq(commitments.businessId, businessId));
-  }
-
-  /** WhatsApp may store the owner as `521…` or `52…`: match the last ten digits. */
-  private ownerConversationIds(businessId: number, ownerPhone: string, db: Db = this.db) {
-    return db
-      .select({ id: conversations.id })
-      .from(conversations)
-      .innerJoin(customers, eq(conversations.customerId, customers.id))
-      .where(
-        and(
-          eq(conversations.businessId, businessId),
-          sql`right(${customers.phone}, 10) = ${lastTenDigits(ownerPhone)}`
-        )
-      );
   }
 }
