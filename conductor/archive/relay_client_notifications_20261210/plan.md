@@ -74,10 +74,10 @@ Scope: the real WhatsApp flow only. No `/demo` UI or state changes beyond one fa
 
 ## Phase 6: Close-Out
 
-- [~] Task: Record the final message copy and the verified number format in this plan
-- [~] Task: Add the client-inbound, template, partial-payment, and reminder/cancellation limitations to `docs/PENDIENTES.md` (the at-most-once delivery limitation is already recorded as item 7)
-- [~] Task: Note the deferred `product-guidelines.md` copy formatting and the stale `AGENTS.md` framing for a later docs pass
-- [ ] Task: Conductor - User Manual Verification 'Phase 6: Close-Out' (Protocol in workflow.md)
+- [x] Task: Record the final message copy and the verified number format in this plan [e491e83]
+- [x] Task: Add the client-inbound, template, partial-payment, and reminder/cancellation limitations to `docs/PENDIENTES.md` (the at-most-once delivery limitation is already recorded as item 7) [e491e83]
+- [x] Task: Note the deferred `product-guidelines.md` copy formatting and the stale `AGENTS.md` framing for a later docs pass [e491e83]
+- [x] Task: Conductor - User Manual Verification 'Phase 6: Close-Out' (Protocol in workflow.md) [e491e83] — cierre solicitado por el usuario (2026-12-14)
 
 ## Copy final y formato del número (cerrado 2026-12-14)
 
