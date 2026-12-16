@@ -1,6 +1,6 @@
 import { formatWhen } from '../agent/dates';
 import { formatPesos } from '../agent/format';
-import { KapsoError } from '../kapso/client';
+import { describeSendFailure, type SendFailure } from '../kapso/client';
 import { logEvent, phoneTag } from '../log';
 import { toMxInternational } from '../phone';
 import type { Commitment } from '../../repositories/interfaces/ICommitmentRepository';
@@ -33,8 +33,8 @@ export type ClientConfirmation =
     };
 
 export type ClientNotifyFailure =
-  | { status: 'failed'; error: 'invalid_phone' | 'timeout' }
-  | { status: 'failed'; error: 'send_failed'; httpStatus?: number; code?: number };
+  | { status: 'failed'; error: 'invalid_phone' }
+  | ({ status: 'failed' } & SendFailure);
 
 export type ClientNotifyResult = { status: 'sent'; messageId: string | null } | ClientNotifyFailure;
 
@@ -92,11 +92,9 @@ export function createClientNotifier(messenger: ClientMessenger): ClientNotifier
         logEvent('client.notify.sent', base);
         return { status: 'sent', messageId: readMessageId(sent) };
       } catch (error) {
-        const failure = describeFailure(error);
-        // Only the status and the WhatsApp code: the provider body may
-        // contain the phone number.
-        logEvent('client.notify.failed', { ...base, ...omitStatus(failure) });
-        return failure;
+        const failure = describeSendFailure(error);
+        logEvent('client.notify.failed', { ...base, ...failure });
+        return { status: 'failed', ...failure };
       }
     },
   };
@@ -106,27 +104,4 @@ function readMessageId(sent: unknown): string | null {
   if (typeof sent !== 'object' || sent === null) return null;
   const id = (sent as { messageId?: unknown }).messageId;
   return typeof id === 'string' && id ? id : null;
-}
-
-function describeFailure(error: unknown): ClientNotifyFailure {
-  if (error instanceof Error && error.name === 'TimeoutError') {
-    return { status: 'failed', error: 'timeout' };
-  }
-
-  if (error instanceof KapsoError) {
-    return {
-      status: 'failed',
-      error: 'send_failed',
-      httpStatus: error.status,
-      ...(error.code !== null ? { code: error.code } : {}),
-    };
-  }
-
-  return { status: 'failed', error: 'send_failed' };
-}
-
-function omitStatus(failure: ClientNotifyFailure): Omit<ClientNotifyFailure, 'status'> {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { status, ...rest } = failure;
-  return rest;
 }

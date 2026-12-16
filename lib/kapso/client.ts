@@ -28,6 +28,31 @@ export class KapsoError extends Error {
   }
 }
 
+/** A failed send as it may be logged: never the provider's text. */
+export type SendFailure =
+  | { error: 'timeout' }
+  | { error: 'send_failed'; httpStatus?: number; code?: number };
+
+/**
+ * Reduces a failed send to its status and WhatsApp code. The error message is
+ * left out on purpose: the provider may name the recipient's phone in it.
+ */
+export function describeSendFailure(error: unknown): SendFailure {
+  if (error instanceof Error && error.name === 'TimeoutError') {
+    return { error: 'timeout' };
+  }
+
+  if (error instanceof KapsoError) {
+    return {
+      error: 'send_failed',
+      httpStatus: error.status,
+      ...(error.code !== null ? { code: error.code } : {}),
+    };
+  }
+
+  return { error: 'send_failed' };
+}
+
 const DEFAULT_BASE_URL = 'https://api.kapso.ai/meta/whatsapp';
 const DEFAULT_API_VERSION = 'v24.0';
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -115,6 +140,11 @@ function extractErrorCode(raw: string): number | null {
   }
 }
 
+/**
+ * The provider's structured message, or a generic one. The raw body is never
+ * used: this text ends up in the logs, and the body may echo the recipient's
+ * phone or the message content.
+ */
 function extractError(raw: string, status: number): string {
   try {
     const parsed = JSON.parse(raw) as { error?: { message?: unknown } };
@@ -124,9 +154,10 @@ function extractError(raw: string, status: number): string {
       return message;
     }
   } catch {
-    // Fall through to the raw body.
+    // Not JSON: fall through to the generic message.
   }
 
-  const trimmed = raw.trim();
-  return trimmed ? trimmed.slice(0, 300) : `Kapso request failed with status ${status}`;
+  const code = extractErrorCode(raw);
+  const suffix = code === null ? '' : ` (code ${code})`;
+  return `Kapso request failed with status ${status}${suffix}`;
 }

@@ -1,6 +1,7 @@
 import type { IConversationRepository } from '../repositories/interfaces/IConversationRepository';
 import type { ICustomerRepository } from '../repositories/interfaces/ICustomerRepository';
 import type { IMessageRepository } from '../repositories/interfaces/IMessageRepository';
+import { describeSendFailure, type SendFailure } from '../lib/kapso/client';
 import type { KapsoInboundMessage } from '../lib/kapso/webhook';
 import { isMxWhatsAppSender, sameMxMobile } from '../lib/phone';
 import { logEvent, phoneTag } from '../lib/log';
@@ -63,7 +64,7 @@ export interface WhatsAppServiceDeps {
 
 export type InboundResult =
   | { status: 'replied'; reply: string; degraded?: boolean }
-  | { status: 'reply_failed'; error: string }
+  | ({ status: 'reply_failed' } & SendFailure)
   | { status: 'ignored'; reason: 'sender_not_allowed' }
   | { status: 'duplicate'; messageId: string };
 
@@ -173,13 +174,14 @@ export class WhatsAppService {
       const sent = await this.messenger.sendText(message.from, reply);
       sentMessageId = sent.messageId;
     } catch (error) {
-      this.log('whatsapp.reply.failed', { phoneTag: tag, error: errorMessage(error) });
+      const failure = describeSendFailure(error);
+      this.log('whatsapp.reply.failed', { phoneTag: tag, ...failure });
       if (notices.length > 0) {
         // The owner has not heard about the appointment; the client must not
         // hear first. A Kapso retry is deduped, so this notice is dropped.
         this.log('client.notify.skipped', { reason: 'owner_reply_failed', count: notices.length });
       }
-      return { status: 'reply_failed', error: errorMessage(error) };
+      return { status: 'reply_failed', ...failure };
     }
 
     if (sentMessageId) {
@@ -246,7 +248,7 @@ export class WhatsAppService {
     } catch (error) {
       this.log('client.notify.warning_failed', {
         commitmentId: notice.commitment.id,
-        error: errorMessage(error),
+        ...describeSendFailure(error),
       });
     }
   }
