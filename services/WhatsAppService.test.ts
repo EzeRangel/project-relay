@@ -227,7 +227,7 @@ describe('WhatsAppService Integration Tests', () => {
       });
       agent.respond.mockImplementation(async (_input, hooks) => {
         hooks?.onClientNotice?.(notice);
-        return 'Anoté: Lucía Pérez. La cita queda apartada.';
+        return 'Listo. Le aviso a Lucía Pérez.';
       });
     });
 
@@ -235,7 +235,7 @@ describe('WhatsAppService Integration Tests', () => {
       const result = await buildWithNotifier().handleInbound(inbound());
 
       expect(result).toMatchObject({ status: 'replied' });
-      expect(calls).toEqual(['owner:Anoté: Lucía Pérez. La cita queda apartada.', 'client']);
+      expect(calls).toEqual(['owner:Listo. Le aviso a Lucía Pérez.', 'client']);
       expect(notifyClient).toHaveBeenCalledWith(notice);
     });
 
@@ -248,7 +248,7 @@ describe('WhatsAppService Integration Tests', () => {
       await buildWithNotifier().handleInbound(inbound());
 
       expect(calls).toEqual([
-        'owner:Anoté: Lucía Pérez. La cita queda apartada.',
+        'owner:Listo. Le aviso a Lucía Pérez.',
         'client',
         'owner:No pude avisarle a Lucía Pérez por WhatsApp.',
       ]);
@@ -351,7 +351,7 @@ describe('WhatsAppService Integration Tests', () => {
       const result = await buildWithNotifier({ log, messageRepository }).handleInbound(inbound());
 
       expect(result).toMatchObject({ status: 'replied' });
-      expect(calls).toEqual(['owner:Anoté: Lucía Pérez. La cita queda apartada.', 'client']);
+      expect(calls).toEqual(['owner:Listo. Le aviso a Lucía Pérez.', 'client']);
       expect(log).toHaveBeenCalledWith(
         'whatsapp.reply.store_failed',
         expect.objectContaining({ error: 'db down' })

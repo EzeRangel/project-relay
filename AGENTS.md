@@ -179,6 +179,7 @@ The owner is the only allowed sender (`DEMO_OWNER_PHONE`). `WhatsAppService` ded
 - A deterministic command layer handles the demo commands before the model.
 - Gemini function calling selects tools: `declare_commitment`, `draft_charge`, `execute_charge`, `charge_fallback`, `cancel_commitment`, `weekly_summary`, and `payment_status`.
 - Amounts, phone numbers, and the `SÍ` confirmation are produced in code, never by the model. A charge executes only after an owner message matching the confirmation pattern that arrives after the draft exists.
+- An appointment with no deposit stays `draft` until the owner's `SÍ`; only then is it `confirmed` and the client told. `No` cancels it. `SÍ` and `No` apply to the newest pending action only, charge or appointment.
 - Replies that mention money are written in code. The model's own text is used only when it calls no tool, which is how it asks for missing data.
 - Client payment confirmations are composed in code and sent after the owner's reply. A failed client send never undoes a payment or a declaration; the owner gets a separate warning.
 

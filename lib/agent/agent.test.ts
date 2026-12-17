@@ -181,21 +181,21 @@ describe('RelayAgent', () => {
       expect((await onlyCommitment()).status).toBe('awaiting_deposit');
     });
 
-    it('confirms a commitment with no deposit right away', async () => {
+    it('keeps a commitment with no deposit as a draft and asks for SÍ', async () => {
       const reply = await buildAgent(llmThatMustNotBeCalled()).respond(
         say('Lucía Pérez, pedicure mañana a las 11, son 300, sin anticipo, cel 669 765 4321')
       );
 
       expect(reply).toContain('sin anticipo');
-      expect(reply).toContain('La cita queda apartada.');
+      expect(reply).toContain('¿Le aviso a la clienta que su cita queda apartada? Responde SÍ.');
       expect(reply).not.toContain('confirmada');
-      expect((await onlyCommitment()).status).toBe('confirmed');
+      expect((await onlyCommitment()).status).toBe('draft');
     });
 
     it('answers SÍ with nothing pending without charging', async () => {
       const reply = await buildAgent(llmThatMustNotBeCalled()).respond(say('SÍ'));
 
-      expect(reply).toContain('No tengo ningún cobro esperando tu confirmación');
+      expect(reply).toContain('No tengo nada esperando tu confirmación.');
       expect(pushCalls()).toHaveLength(0);
     });
 
@@ -465,17 +465,148 @@ describe('RelayAgent', () => {
       });
     }
 
-    it('registers an appointment notice for a declaration with no deposit, without sending it', async () => {
+    it('registers the appointment notice only after the owner says SÍ', async () => {
       const { notices, hooks } = collectNotices();
+      const agent = buildAgent(llmThatMustNotBeCalled());
 
-      await buildAgent(llmThatMustNotBeCalled()).respond(say(NO_DEPOSIT), hooks);
+      await agent.respond(say(NO_DEPOSIT), hooks);
+      expect((await onlyCommitment()).status).toBe('draft');
+      expect(notices).toEqual([]);
+
+      const reply = await agent.respond(say('SÍ'), hooks);
 
       const commitment = await onlyCommitment();
+      expect(commitment.status).toBe('confirmed');
+      expect(reply).toBe(
+        'Listo. Le aviso a Lucía Pérez que su cita de Pedicure quedó apartada para mar 8 dic, 11:00 am.'
+      );
+      expect(pey.calls).toEqual([]);
       expect(notices).toHaveLength(1);
       expect(notices[0]).toMatchObject({
         kind: 'appointment',
         commitment: { id: commitment.id, clientName: 'Lucía Pérez', clientPhone: '6697654321' },
       });
+    });
+
+    it('cancels the appointment on NO and registers nothing', async () => {
+      const { notices, hooks } = collectNotices();
+      const agent = buildAgent(llmThatMustNotBeCalled());
+      await agent.respond(say(NO_DEPOSIT), hooks);
+
+      const reply = await agent.respond(say('No'), hooks);
+
+      expect(reply).toBe('No le avisé a Lucía Pérez. La cita no quedó.');
+      expect((await onlyCommitment()).status).toBe('cancelled');
+
+      // Nothing is left for a later SÍ.
+      expect(await agent.respond(say('SÍ'), hooks)).toContain('No tengo nada esperando');
+      expect((await onlyCommitment()).status).toBe('cancelled');
+      expect(notices).toEqual([]);
+      expect(pey.calls).toEqual([]);
+    });
+
+    it('does not confirm with a SÍ that arrived before the appointment existed', async () => {
+      const { notices, hooks } = collectNotices();
+      const agent = buildAgent(llmThatMustNotBeCalled());
+      await agent.respond(say(NO_DEPOSIT), hooks);
+      const { createdAt } = await onlyCommitment();
+
+      const reply = await agent.respond(say('SÍ', { receivedAt: createdAt }), hooks);
+
+      expect(reply).toBe('No pude confirmar la cita. Vuelve a responder SÍ.');
+      expect((await onlyCommitment()).status).toBe('draft');
+      expect(notices).toEqual([]);
+    });
+
+    it('tells the client once when two SÍ arrive together', async () => {
+      const { notices, hooks } = collectNotices();
+      const agent = buildAgent(llmThatMustNotBeCalled());
+      await agent.respond(say(NO_DEPOSIT), hooks);
+
+      await Promise.all([agent.respond(say('SÍ'), hooks), agent.respond(say('sí'), hooks)]);
+
+      expect((await onlyCommitment()).status).toBe('confirmed');
+      expect(notices).toHaveLength(1);
+    });
+
+    it('ignores an unconfirmed appointment whose date already went by', async () => {
+      const { notices, hooks } = collectNotices();
+      await commitmentRepository.create({
+        businessId,
+        clientName: 'Lucía Pérez',
+        clientPhone: '6697654321',
+        service: 'Pedicure',
+        scheduledAt: new Date('2026-12-06T11:00:00Z'),
+        totalAmountCents: 30000,
+        depositAmountCents: 0,
+        status: 'draft',
+      });
+
+      const reply = await buildAgent(llmThatMustNotBeCalled()).respond(say('SÍ'), hooks);
+
+      expect(reply).toContain('No tengo nada esperando');
+      expect((await onlyCommitment()).status).toBe('draft');
+      expect(notices).toEqual([]);
+    });
+
+    describe('with an appointment and a charge both pending', () => {
+      async function statusOf(clientName: string) {
+        const all = await commitmentRepository.findByBusinessId(businessId);
+        return all.find((commitment) => commitment.clientName === clientName)?.status;
+      }
+
+      it('applies SÍ to the appointment when it is the newest', async () => {
+        const { notices, hooks } = collectNotices();
+        const agent = buildAgent(llmThatMustNotBeCalled());
+        await agent.respond(say(DECLARATION), hooks);
+        await agent.respond(say(NO_DEPOSIT), hooks);
+
+        await agent.respond(say('SÍ'), hooks);
+
+        expect(await statusOf('Lucía Pérez')).toBe('confirmed');
+        expect(await statusOf('Ana Gómez')).toBe('draft');
+        expect(notices).toHaveLength(1);
+        expect(pushCalls()).toHaveLength(0);
+      });
+
+      it('applies SÍ to the charge when it is the newest', async () => {
+        const { notices, hooks } = collectNotices();
+        const agent = buildAgent(llmThatMustNotBeCalled());
+        await agent.respond(say(NO_DEPOSIT), hooks);
+        await agent.respond(say(DECLARATION), hooks);
+
+        await agent.respond(say('SÍ'), hooks);
+
+        expect(await statusOf('Ana Gómez')).toBe('awaiting_deposit');
+        expect(await statusOf('Lucía Pérez')).toBe('draft');
+        expect(notices).toEqual([]);
+        expect(pushCalls()).toHaveLength(1);
+      });
+
+      it('applies NO to the newest only', async () => {
+        const agent = buildAgent(llmThatMustNotBeCalled());
+        await agent.respond(say(DECLARATION));
+        await agent.respond(say(NO_DEPOSIT));
+
+        await agent.respond(say('No'));
+
+        expect(await statusOf('Lucía Pérez')).toBe('cancelled');
+        const ana = (await commitmentRepository.findByBusinessId(businessId)).find(
+          (commitment) => commitment.clientName === 'Ana Gómez'
+        )!;
+        expect((await draftRepository.findPendingByCommitment(ana.id))?.status).toBe('pending_owner');
+      });
+    });
+
+    it('asks to confirm the appointment before charging its balance', async () => {
+      const agent = buildAgent(llmThatMustNotBeCalled());
+      await agent.respond(say(NO_DEPOSIT));
+
+      const early = await agent.respond(say('Cóbrale el resto a Lucía'));
+      expect(early).toBe('Primero confirma la cita de Lucía Pérez: sigue esperando tu SÍ.');
+
+      await agent.respond(say('SÍ'));
+      expect(await agent.respond(say('Cóbrale el resto a Lucía'))).toContain('$300');
     });
 
     it('registers no notice for a declaration with a deposit', async () => {
@@ -487,19 +618,25 @@ describe('RelayAgent', () => {
       expect(notices).toEqual([]);
     });
 
-    it('registers a notice for a zero-deposit declaration made through the model', async () => {
+    it('registers a notice after SÍ for a zero-deposit declaration made through the model', async () => {
       const { notices, hooks } = collectNotices();
 
       await buildAgent(modelDeclaring()).respond(say('Agenda a Sofía el viernes a la 1, sin anticipo'), hooks);
+      expect(notices).toEqual([]);
+
+      await buildAgent(null).respond(say('SÍ'), hooks);
 
       expect(notices).toHaveLength(1);
       expect(notices[0]).toMatchObject({ kind: 'appointment', commitment: { clientName: 'Sofía Ruiz' } });
     });
 
-    it('declares a zero-deposit appointment without hooks and registers nothing', async () => {
-      const reply = await buildAgent(llmThatMustNotBeCalled()).respond(say(NO_DEPOSIT));
+    it('confirms a zero-deposit appointment without hooks', async () => {
+      const agent = buildAgent(llmThatMustNotBeCalled());
+      await agent.respond(say(NO_DEPOSIT));
 
-      expect(reply).toContain('La cita queda apartada.');
+      const reply = await agent.respond(say('SÍ'));
+
+      expect(reply).toContain('quedó apartada');
       expect((await onlyCommitment()).status).toBe('confirmed');
     });
 
@@ -531,7 +668,7 @@ describe('RelayAgent', () => {
       expect((declare?.parameters as { required: string[] }).required).not.toContain('client_phone');
     });
 
-    it('drops the notice when the same turn cancels the declared appointment', async () => {
+    it('leaves nothing to confirm when the same turn cancels the declared appointment', async () => {
       const { notices, hooks } = collectNotices();
       const llm = llmReturning({
         toolCalls: [
@@ -554,10 +691,13 @@ describe('RelayAgent', () => {
 
       expect(reply).toContain('Cancelé la cita de Sofía Ruiz');
       expect((await onlyCommitment()).status).toBe('cancelled');
+
+      await buildAgent(null).respond(say('SÍ'), hooks);
+      expect((await onlyCommitment()).status).toBe('cancelled');
       expect(notices).toEqual([]);
     });
 
-    it('registers one notice per declaration when the model declares twice in one turn (documented risk)', async () => {
+    it('registers one notice per SÍ when the model declares twice in one turn', async () => {
       const { notices, hooks } = collectNotices();
       const declaration = {
         name: 'declare_commitment',
@@ -576,9 +716,11 @@ describe('RelayAgent', () => {
         hooks
       );
 
-      // No storage guards this edge: each persisted commitment gets its notice.
       expect(await commitmentRepository.findByBusinessId(businessId)).toHaveLength(2);
-      expect(notices).toHaveLength(2);
+      expect(notices).toEqual([]);
+
+      await buildAgent(null).respond(say('SÍ'), hooks);
+      expect(notices).toHaveLength(1);
     });
   });
 

@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { commitments } from '../../db/schema';
 import {
   ICommitmentRepository,
@@ -49,6 +49,19 @@ export class DrizzleCommitmentRepository implements ICommitmentRepository {
       .where(eq(commitments.id, id))
       .returning();
     return result[0];
+  }
+
+  async transitionStatus(
+    id: number,
+    from: CommitmentStatus,
+    to: CommitmentStatus
+  ): Promise<Commitment | null> {
+    const result = await this.db
+      .update(commitments)
+      .set({ status: to, updatedAt: new Date() })
+      .where(and(eq(commitments.id, id), eq(commitments.status, from)))
+      .returning();
+    return result[0] ?? null;
   }
 
   async updatePaidAmount(id: number, paidAmountCents: number): Promise<Commitment> {
