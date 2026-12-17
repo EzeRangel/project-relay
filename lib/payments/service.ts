@@ -428,14 +428,24 @@ export class PaymentsService {
   }
 }
 
-/** `awaiting_deposit → confirmed` and `completed → settled`, never before. */
+/** Statuses a payment can settle. A draft or a cancelled commitment stays put. */
+const SETTLEABLE_FROM: readonly CommitmentStatus[] = ['awaiting_deposit', 'confirmed', 'completed'];
+
+/**
+ * A payment that covers the total settles the commitment, whatever charge it
+ * came from: a deposit equal to the total leaves no balance to collect. One
+ * that only covers the deposit confirms it.
+ */
 function statusAfterPayment(commitment: Commitment, paidAmountCents: number): CommitmentStatus {
-  if (commitment.status === 'awaiting_deposit' && paidAmountCents >= commitment.depositAmountCents) {
-    return 'confirmed';
+  if (
+    SETTLEABLE_FROM.includes(commitment.status) &&
+    paidAmountCents >= commitment.totalAmountCents
+  ) {
+    return 'settled';
   }
 
-  if (commitment.status === 'completed' && paidAmountCents >= commitment.totalAmountCents) {
-    return 'settled';
+  if (commitment.status === 'awaiting_deposit' && paidAmountCents >= commitment.depositAmountCents) {
+    return 'confirmed';
   }
 
   return commitment.status;

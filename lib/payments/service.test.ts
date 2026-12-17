@@ -10,6 +10,7 @@ import {
   payments,
   webhookEvents,
 } from '../../db/schema';
+import { DrizzleChargeDraftRepository } from '../../repositories/drizzle/DrizzleChargeDraftRepository';
 import { DrizzleChargeRepository } from '../../repositories/drizzle/DrizzleChargeRepository';
 import { DrizzleCommitmentRepository } from '../../repositories/drizzle/DrizzleCommitmentRepository';
 import { DrizzlePaymentRepository } from '../../repositories/drizzle/DrizzlePaymentRepository';
@@ -18,6 +19,7 @@ import { drizzlePaymentsTransaction } from '../../repositories/drizzle/drizzlePa
 import { FakePeyClient } from '../pey';
 import { parsePeyWebhook, type PeyPaymentEvent } from '../pey/webhook';
 import captured from '../../test/fixtures/pey/codi.pn.payment_received.json';
+import { CommitmentsService } from '../commitments/service';
 import { KapsoError } from '../kapso/client';
 import {
   createClientNotifier,
@@ -335,6 +337,87 @@ describe('PaymentsService Integration Tests', () => {
         paidAmountCents: 0,
         status: 'awaiting_deposit',
       });
+    });
+  });
+
+  describe('payments that cover the total', () => {
+    it('settles the commitment when the deposit equals the total', async () => {
+      const commitment = await newCommitment({ depositAmountCents: 45000 });
+      await newPushCharge(commitment.id, 'txn-full', { amountCents: 45000 });
+
+      await service.handleWebhook('wh-full', pushEvent('txn-full'));
+
+      expect(await commitmentRepo.findById(commitment.id)).toMatchObject({
+        status: 'settled',
+        paidAmountCents: 45000,
+      });
+      expect(notifyOwner).toHaveBeenCalledWith(
+        '✅ Ana Gómez pagó $450. Saldo liquidado de jue 10 dic, 5:00 pm. Folio 12345678901234567890.'
+      );
+      expect(notifyClient).toHaveBeenCalledTimes(1);
+      expect(notifyClient.mock.calls[0][0]).toMatchObject({ kind: 'balance', amountCents: 45000 });
+    });
+
+    it('drops the settled commitment from the open ones', async () => {
+      const commitmentsService = new CommitmentsService({
+        commitmentRepository: commitmentRepo,
+        chargeDraftRepository: new DrizzleChargeDraftRepository(dbClient),
+        chargeRepository: chargeRepo,
+      });
+      const commitment = await newCommitment({ depositAmountCents: 45000 });
+      await newPushCharge(commitment.id, 'txn-full', { amountCents: 45000 });
+      expect(await commitmentsService.findOpenByClientName(businessId, 'Ana')).toMatchObject({
+        kind: 'found',
+      });
+
+      await service.handleWebhook('wh-full', pushEvent('txn-full'));
+
+      expect(await commitmentsService.findOpenByClientName(businessId, 'Ana')).toEqual({
+        kind: 'none',
+      });
+    });
+
+    it('settles a confirmed commitment once its payments add up to the total', async () => {
+      const commitment = await newCommitment({ status: 'confirmed', paidAmountCents: 15000 });
+      await newPushCharge(commitment.id, 'txn-rest', { amountCents: 30000 });
+
+      await service.handleWebhook('wh-rest', pushEvent('txn-rest'));
+
+      expect((await commitmentRepo.findById(commitment.id))?.status).toBe('settled');
+      expect(notifyClient.mock.calls.map(([input]) => input.kind)).toEqual(['balance']);
+    });
+
+    it('settles on an overpayment', async () => {
+      const commitment = await newCommitment({ status: 'completed', paidAmountCents: 20000 });
+      await newPushCharge(commitment.id, 'txn-over', { amountCents: 30000 });
+
+      await service.handleWebhook('wh-over', pushEvent('txn-over'));
+
+      expect(await commitmentRepo.findById(commitment.id)).toMatchObject({
+        status: 'settled',
+        paidAmountCents: 50000,
+      });
+      expect(notifyClient.mock.calls.map(([input]) => input.kind)).toEqual(['balance']);
+    });
+
+    it('does not notify the client again when money arrives after settling', async () => {
+      const commitment = await newCommitment({ status: 'settled', paidAmountCents: 45000 });
+      await newPushCharge(commitment.id, 'txn-late');
+
+      await service.handleWebhook('wh-late', pushEvent('txn-late'));
+
+      expect((await commitmentRepo.findById(commitment.id))?.status).toBe('settled');
+      expect(notifyClient).not.toHaveBeenCalled();
+    });
+
+    it('keeps a cancelled commitment cancelled even when the total is paid', async () => {
+      const commitment = await newCommitment({ status: 'cancelled', depositAmountCents: 45000 });
+      await newPushCharge(commitment.id, 'txn-cancelled', { amountCents: 45000 });
+
+      await service.handleWebhook('wh-cancelled', pushEvent('txn-cancelled'));
+
+      expect((await commitmentRepo.findById(commitment.id))?.status).toBe('cancelled');
+      expect(notifyClient).not.toHaveBeenCalled();
     });
   });
 

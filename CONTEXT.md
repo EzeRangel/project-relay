@@ -56,7 +56,7 @@
   `amount_cents` is what the client owes. `charged_amount_cents` is what was actually sent to Pey. In demo mode the second is one cent and the first is untouched. Never collapse them.
 
 - **Commitments advance on payment, not on charge.**
-  Sending a push moves no money. `AWAITING_DEPOSIT` becomes `CONFIRMED` when the deposit is paid, never when the request is sent.
+  Sending a push moves no money. `AWAITING_DEPOSIT` becomes `CONFIRMED` when the deposit is paid, never when the request is sent. Once the payments cover the total it becomes `SETTLED`, even when the only charge was the deposit.
 
 - **A demo charge has no commitment.**
   Charges created for the public demo exist so anyone can pay and watch the project react. They never touch a commitment's balance.
