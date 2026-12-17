@@ -1,6 +1,7 @@
 import { logEvent } from '../log';
 import { normalizeName } from '../agent/format';
 import { weekRange } from '../agent/dates';
+import { isConfirmation, type OwnerMessage } from '../charges/service';
 import type { Charge, IChargeRepository } from '../../repositories/interfaces/IChargeRepository';
 import type {
   ChargeDraft,
@@ -28,6 +29,11 @@ export type ClientLookup =
   | { kind: 'none' }
   | { kind: 'ambiguous'; names: string[] };
 
+/** What the owner's next "SÍ" or "No" refers to. */
+export type PendingAction =
+  | { kind: 'charge'; draft: ChargeDraft; commitment: Commitment }
+  | { kind: 'appointment'; commitment: Commitment };
+
 export interface WeeklySummary {
   range: { start: Date; end: Date };
   collectedCents: number;
@@ -51,6 +57,13 @@ const OPEN_STATUSES: readonly Commitment['status'][] = [
   'completed',
 ];
 
+/** An appointment with no deposit that the owner has not confirmed yet. */
+export function isUnconfirmedAppointment(
+  commitment: Pick<Commitment, 'status' | 'depositAmountCents'>
+): boolean {
+  return commitment.status === 'draft' && commitment.depositAmountCents === 0;
+}
+
 /**
  * Commitments: declare, find by client name, cancel, summarize.
  *
@@ -69,9 +82,9 @@ export class CommitmentsService {
   }
 
   /**
-   * Records a commitment. With no deposit it is `confirmed` at once (there is
-   * nothing to wait for); otherwise it stays `draft` until the deposit is
-   * charged.
+   * Records a commitment as `draft`. With a deposit it stays there until the
+   * deposit is charged; without one, until the owner says "SÍ"
+   * (`confirmAppointment`).
    */
   async declare(input: DeclareCommitmentInput): Promise<Commitment> {
     if (!Number.isInteger(input.totalCents) || input.totalCents <= 0) {
@@ -94,7 +107,7 @@ export class CommitmentsService {
       scheduledAt: input.scheduledAt,
       totalAmountCents: input.totalCents,
       depositAmountCents: input.depositCents,
-      status: input.depositCents === 0 ? 'confirmed' : 'draft',
+      status: 'draft',
     });
 
     logEvent('commitments.declared', {
@@ -152,6 +165,85 @@ export class CommitmentsService {
     }
 
     return newest;
+  }
+
+  /**
+   * The newest thing waiting for the owner: a charge draft or an appointment
+   * with no deposit. Appointments already in the past are left out, so a late
+   * "SÍ" cannot tell a client about a date that went by. If both were created
+   * at the same instant the appointment wins, because it moves no money.
+   */
+  async findPendingAction(businessId: number, nowWall: Date): Promise<PendingAction | null> {
+    const charge = await this.findPendingDraft(businessId);
+    const appointment = (await this.openCommitments(businessId))
+      .filter(
+        (commitment) =>
+          isUnconfirmedAppointment(commitment) &&
+          commitment.scheduledAt.getTime() > nowWall.getTime()
+      )
+      .reduce<Commitment | null>((a, b) => (a && a.id > b.id ? a : b), null);
+
+    if (
+      appointment &&
+      (!charge || appointment.createdAt.getTime() >= charge.draft.createdAt.getTime())
+    ) {
+      return { kind: 'appointment', commitment: appointment };
+    }
+
+    return charge ? { kind: 'charge', ...charge } : null;
+  }
+
+  /**
+   * Confirms an appointment with no deposit. Like a charge draft, it needs a
+   * message that says yes and arrived after the appointment was recorded.
+   * Returns null when refused.
+   */
+  async confirmAppointment(
+    commitmentId: number,
+    message: OwnerMessage
+  ): Promise<Commitment | null> {
+    const commitment = await this.commitments.findById(commitmentId);
+
+    const refusal =
+      !commitment || !isUnconfirmedAppointment(commitment)
+        ? 'NOT_PENDING'
+        : !isConfirmation(message.text)
+          ? 'NOT_A_CONFIRMATION'
+          : message.receivedAt.getTime() <= commitment.createdAt.getTime()
+            ? 'CONFIRMATION_BEFORE_APPOINTMENT'
+            : null;
+
+    const confirmed = refusal
+      ? null
+      : await this.commitments.transitionStatus(commitmentId, 'draft', 'confirmed');
+
+    if (!confirmed) {
+      logEvent('commitments.confirmation_refused', { commitmentId, code: refusal ?? 'NOT_PENDING' });
+      return null;
+    }
+
+    logEvent('commitments.confirmed', { commitmentId });
+    return confirmed;
+  }
+
+  /**
+   * The owner turned down an appointment with no deposit: it is cancelled.
+   * Returns null when it was no longer waiting.
+   */
+  async rejectAppointment(commitmentId: number): Promise<Commitment | null> {
+    const commitment = await this.commitments.findById(commitmentId);
+
+    if (!commitment || !isUnconfirmedAppointment(commitment)) {
+      return null;
+    }
+
+    const cancelled = await this.commitments.transitionStatus(commitmentId, 'draft', 'cancelled');
+
+    if (cancelled) {
+      logEvent('commitments.confirmation_rejected', { commitmentId });
+    }
+
+    return cancelled;
   }
 
   async findById(commitmentId: number): Promise<Commitment | null> {

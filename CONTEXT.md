@@ -64,6 +64,9 @@
 - **Only the owner's `SÍ` executes a charge.**
   A draft becomes executable through one act: an owner message matching the confirmation pattern, arriving after the draft exists. The model cannot produce it.
 
+- **An appointment with no deposit also waits for the owner's `SÍ`.**
+  It stays `draft`, and the Client hears nothing, until the owner confirms it; a `No` cancels it. `SÍ` and `No` answer the newest pending action only, whether it is a charge or an appointment.
+
 - **The model never produces an amount, a phone number, or a confirmation.**
   Amounts are computed in code from the commitment; phones come from the database. The model interprets language and chooses tools.
 

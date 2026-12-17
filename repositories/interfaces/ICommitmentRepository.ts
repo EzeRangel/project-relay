@@ -12,6 +12,15 @@ export interface ICommitmentRepository {
   findByIdForUpdate(id: number): Promise<Commitment | null>;
   findByBusinessId(businessId: number): Promise<Commitment[]>;
   updateStatus(id: number, status: CommitmentStatus): Promise<Commitment>;
+  /**
+   * Moves the commitment only if it is still in `from`, in one statement.
+   * Null when it is not, so two concurrent callers cannot both succeed.
+   */
+  transitionStatus(
+    id: number,
+    from: CommitmentStatus,
+    to: CommitmentStatus
+  ): Promise<Commitment | null>;
   updatePaidAmount(id: number, paidAmountCents: number): Promise<Commitment>;
   deleteByBusinessId(businessId: number): Promise<number>;
 }

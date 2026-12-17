@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { logEvent } from '../log';
 import { PeyError } from '../pey/client';
 import { ChargeError, type ChargeKind, type ChargesPort, type OwnerMessage } from '../charges/service';
-import type { CommitmentsService } from '../commitments/service';
+import { isUnconfirmedAppointment, type CommitmentsService } from '../commitments/service';
 import type { Commitment } from '../../repositories/interfaces/ICommitmentRepository';
 import type { ChargeDraft } from '../../repositories/interfaces/IChargeDraftRepository';
 import { formatWeek, formatWhen, parseIsoWallTime } from './dates';
@@ -16,9 +16,10 @@ import type { ClientConfirmation } from '../notifications/clientNotifier';
  *
  * Only `declare_commitment` takes amounts and a phone: they are what the
  * owner just declared, and the owner sees them in the summary and must say
- * "SÍ" before anything is charged. Every tool that charges takes a client
- * name only; amounts and phones are read from the database at that moment.
- * There is no tool to confirm a charge: only the owner's "SÍ" does that.
+ * "SÍ" before anything is charged or the client is told. Every tool that
+ * charges takes a client name only; amounts and phones are read from the
+ * database at that moment. There is no tool to confirm a charge or an
+ * appointment: only the owner's "SÍ" does that.
  */
 export const TOOL_DECLARATIONS: LlmToolDeclaration[] = [
   {
@@ -143,6 +144,7 @@ export interface AgentToolsDeps {
 }
 
 const PHONE_REQUIRED = 'El celular de la clienta debe tener 10 dígitos. ¿Me lo pasas?';
+const NOTHING_PENDING = 'No tengo nada esperando tu confirmación.';
 
 /**
  * The actions behind both the demo commands and the model's tool calls.
@@ -201,9 +203,9 @@ export class AgentTools {
   }
 
   /**
-   * Persists a commitment. With no deposit it is held right away, and the
-   * client's confirmation is registered (not sent): the caller sends it after
-   * this reply reaches the owner.
+   * Persists a commitment and asks for the owner's "SÍ": to charge the
+   * deposit, or with no deposit to hold the place and tell the client. Until
+   * then the client hears nothing.
    */
   async declare(input: DeclareInput, ctx: ToolContext): Promise<string> {
     const clientPhone = toTenDigitPhone(input.clientPhone);
@@ -223,8 +225,7 @@ export class AgentTools {
     const summary = summaryLine(commitment);
 
     if (commitment.depositAmountCents === 0) {
-      ctx.onClientNotice?.({ kind: 'appointment', commitment });
-      return `Anoté: ${summary}.\nLa cita queda apartada.`;
+      return `Anoté: ${summary}.\n¿Le aviso a la clienta que su cita queda apartada? Responde SÍ.`;
     }
 
     await this.charges.draftCharge({ commitmentId: commitment.id, kind: 'deposit' });
@@ -250,12 +251,31 @@ export class AgentTools {
     return { ...notice, commitment };
   }
 
-  /** The owner said "SÍ": confirm the newest pending draft and send it. */
+  /**
+   * The owner said "SÍ": confirm the newest pending action, and only that one.
+   * A charge is sent; an appointment with no deposit is held and the client's
+   * confirmation is registered (not sent): the caller sends it after this
+   * reply reaches the owner.
+   */
   async confirmPending(ctx: ToolContext): Promise<string> {
-    const pending = await this.commitments.findPendingDraft(ctx.businessId);
+    const pending = await this.commitments.findPendingAction(ctx.businessId, ctx.nowWall);
 
     if (!pending) {
-      return 'No tengo ningún cobro esperando tu confirmación.';
+      return NOTHING_PENDING;
+    }
+
+    if (pending.kind === 'appointment') {
+      const commitment = await this.commitments.confirmAppointment(
+        pending.commitment.id,
+        ctx.message
+      );
+
+      if (!commitment) {
+        return 'No pude confirmar la cita. Vuelve a responder SÍ.';
+      }
+
+      ctx.onClientNotice?.({ kind: 'appointment', commitment });
+      return `Listo. Le aviso a ${commitment.clientName} que su cita de ${commitment.service} quedó apartada para ${formatWhen(commitment.scheduledAt)}.`;
     }
 
     try {
@@ -270,12 +290,19 @@ export class AgentTools {
     return this.execute(pending.draft, pending.commitment);
   }
 
-  /** The owner said "no": drop the newest pending draft. */
+  /** The owner said "no": drop the newest pending charge or appointment. */
   async rejectPending(ctx: ToolContext): Promise<string> {
-    const pending = await this.commitments.findPendingDraft(ctx.businessId);
+    const pending = await this.commitments.findPendingAction(ctx.businessId, ctx.nowWall);
 
     if (!pending) {
-      return 'No hay ningún cobro pendiente.';
+      return NOTHING_PENDING;
+    }
+
+    if (pending.kind === 'appointment') {
+      const cancelled = await this.commitments.rejectAppointment(pending.commitment.id);
+      return cancelled
+        ? `No le avisé a ${cancelled.clientName}. La cita no quedó.`
+        : NOTHING_PENDING;
     }
 
     await this.charges.rejectDraft(pending.draft.id);
@@ -489,6 +516,10 @@ function askToConfirm(draft: ChargeDraft, commitment: Commitment): string {
 function chargeRefusal(error: unknown, commitment: Commitment): string {
   if (!(error instanceof ChargeError)) {
     throw error;
+  }
+
+  if (isUnconfirmedAppointment(commitment)) {
+    return `Primero confirma la cita de ${commitment.clientName}: sigue esperando tu SÍ.`;
   }
 
   switch (error.code) {

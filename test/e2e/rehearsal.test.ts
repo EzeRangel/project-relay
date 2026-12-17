@@ -9,7 +9,7 @@
  * declare → SÍ → push → payer approves → Pey webhook → owner notified →
  * client confirmed → "Cóbrale el resto" → SÍ → push → paid (found by
  * polling) → settled → client confirmed → weekly summary → zero-deposit
- * declaration → client told it is set → demo QR paid → panel.
+ * declaration → SÍ → client told it is set → demo QR paid → panel.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
@@ -235,18 +235,24 @@ describe('End-to-end rehearsal (REHEARSAL=1)', { timeout: 120_000 }, () => {
     const summary = await owner('¿Cómo voy esta semana?');
     expect(summary.reply).toContain('Cobrado');
 
-    // 7. A zero-deposit declaration: no charge, the owner reply first, then
-    // the client hears her appointment is set, through the real RelayAgent.
+    // 7. A zero-deposit declaration: the client hears nothing until the
+    // owner's SÍ. Then no charge, the owner reply first, and the client hears
+    // her appointment is set, through the real RelayAgent.
     const pushesBefore = pey().calls.filter((call) => call.method === 'createPushCharge').length;
     const sentBefore = sent.length;
     const noDeposit = await owner(
       `${NO_DEPOSIT_CLIENT}, pedicure mañana a las 11, son 300, sin anticipo, cel 669 765 4321`
     );
-    expect(noDeposit.reply).toContain('La cita queda apartada.');
+    expect(noDeposit.reply).toContain('¿Le aviso a la clienta que su cita queda apartada? Responde SÍ.');
+    expect(sent.slice(sentBefore)).toHaveLength(1);
+    expect(recipients.at(-1)).toBe(OWNER_PHONE);
+    expect(recipients).not.toContain(NO_DEPOSIT_DESTINATION);
+
+    await owner('SÍ');
     expect(pey().calls.filter((call) => call.method === 'createPushCharge')).toHaveLength(pushesBefore);
-    expect(sent.slice(sentBefore)).toHaveLength(2);
+    expect(sent.slice(sentBefore)).toHaveLength(3);
     expect(recipients.at(-2)).toBe(OWNER_PHONE);
-    expect(sent.at(-2)).toContain('La cita queda apartada.');
+    expect(sent.at(-2)).toContain(`Le aviso a ${NO_DEPOSIT_CLIENT} que su cita de Pedicure quedó apartada`);
     expect(sent.at(-1)).toMatch(
       new RegExp(
         `^Hola ${NO_DEPOSIT_CLIENT}: tu cita de Pedicure quedó apartada para \\S+ \\d{1,2} \\S+, 11:00 am\\. Te esperamos\\.$`
