@@ -68,16 +68,6 @@ export const TOOL_DECLARATIONS: LlmToolDeclaration[] = [
     },
   },
   {
-    name: 'charge_fallback',
-    description:
-      'Crea un link de pago (CoDi o tarjeta) para lo que debe una clienta, cuando no tiene CoDi o su cobro venció.',
-    parameters: {
-      type: 'object',
-      properties: { client_name: { type: 'string' } },
-      required: ['client_name'],
-    },
-  },
-  {
     name: 'cancel_commitment',
     description: 'Cancela la cita de una clienta.',
     parameters: {
@@ -181,10 +171,6 @@ export class AgentTools {
       case 'execute_charge': {
         const parsed = clientArgs.safeParse(args);
         return parsed.success ? this.retryCharge(parsed.data.client_name, ctx) : null;
-      }
-      case 'charge_fallback': {
-        const parsed = clientArgs.safeParse(args);
-        return parsed.success ? this.paymentLink(parsed.data.client_name, ctx) : null;
       }
       case 'cancel_commitment': {
         const parsed = clientArgs.safeParse(args);
@@ -339,21 +325,6 @@ export class AgentTools {
     });
   }
 
-  async paymentLink(clientName: string, ctx: ToolContext): Promise<string> {
-    return this.withClient(clientName, ctx, async (commitment) => {
-      try {
-        const link = await this.charges.createPaymentLink(commitment.id);
-        const label = link.kind === 'deposit' ? 'anticipo' : 'saldo';
-        return `Link de pago del ${label} de ${commitment.clientName} (${formatPesos(link.charge.amountCents)}):\n${link.url}\nReenvíaselo; puede pagar con CoDi o con tarjeta.${demoNote(link.charge.amountCents, link.charge.chargedAmountCents)}`;
-      } catch (error) {
-        if (error instanceof PeyError) {
-          return `No pude crear el link de pago: ${sentence(error.message)}`;
-        }
-        return chargeRefusal(error, commitment);
-      }
-    });
-  }
-
   async cancel(clientName: string, ctx: ToolContext): Promise<string> {
     return this.withClient(clientName, ctx, async (commitment) => {
       await this.commitments.cancel(commitment.id);
@@ -411,7 +382,7 @@ export class AgentTools {
         case 'paid':
           return `${commitment.clientName} ya pagó ${amount}. ${paid}`;
         case 'expired':
-          return `El cobro de ${amount} a ${commitment.clientName} venció sin pago. ${paid} ¿Le mando un link de pago?`;
+          return `El cobro de ${amount} a ${commitment.clientName} venció sin pago. ${paid} Puedes pedirme que se lo vuelva a mandar.`;
         case 'failed':
           return `El cobro de ${amount} a ${commitment.clientName} falló. ${paid}`;
         default:
@@ -458,7 +429,7 @@ export class AgentTools {
     } catch (error) {
       if (error instanceof PeyError) {
         logEvent('agent.charge.failed', { draftId: draft.id, type: error.type, requestId: error.requestId });
-        return `No pude mandar el cobro a ${commitment.clientName}: ${sentence(error.message)} Puedes pedirme que lo reintente o que le mande un link de pago.`;
+        return `No pude mandar el cobro a ${commitment.clientName}: ${sentence(error.message)} Puedes pedirme que lo reintente.`;
       }
       if (error instanceof ChargeError && error.code === 'DRAFT_NOT_CONFIRMED') {
         return `Ese cobro ya se había enviado.`;

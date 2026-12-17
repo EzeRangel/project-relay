@@ -56,7 +56,7 @@ El panel muestra un negocio de demostración, separado del negocio real: solo la
 | --- | --- |
 | El negocio confirma con «SÍ» | `POST /codi/pn`: solicitud de cobro push al celular del cliente |
 | La demo pública | `POST /codi/qr` con `expiration: 0`: un QR fijo que se crea una vez y se reutiliza |
-| El push vence o el cliente no tiene CoDi | `POST /codi/qr` o `POST /payment-link/create` por el mismo monto, para reenviar |
+| El push vence o falla | `POST /codi/pn` otra vez, cuando el negocio pide reenviarlo |
 | Llega el pago | Webhooks `codi.pn.payment_received` y `codi.qr.payment_received` |
 | Si el webhook no llega | `GET /transaction/{id}` revisa los cobros pendientes (polling de respaldo) |
 

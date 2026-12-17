@@ -1,10 +1,7 @@
 import {
   PeyError,
-  validatePaymentLinkInput,
   validatePushInput,
   validateQrInput,
-  type PaymentLinkInput,
-  type PaymentLinkResult,
   type PeyClient,
   type PeyTransaction,
   type PushChargeInput,
@@ -16,7 +13,6 @@ import {
 export type FakePeyCall =
   | { method: 'createPushCharge'; input: PushChargeInput }
   | { method: 'createQr'; input: QrInput }
-  | { method: 'createPaymentLink'; input: PaymentLinkInput }
   | { method: 'getTransaction'; input: { id: string } };
 
 /**
@@ -66,14 +62,6 @@ export class FakePeyClient implements PeyClient {
     return { id, qrString: JSON.stringify({ fake: true, id, amount: input.amountCents }), qrImage: null };
   }
 
-  async createPaymentLink(input: PaymentLinkInput): Promise<PaymentLinkResult> {
-    validatePaymentLinkInput(input);
-    this.calls.push({ method: 'createPaymentLink', input });
-
-    const id = this.nextId('FAKELINK');
-    return { id, url: `https://example.invalid/pay/${id}` };
-  }
-
   async getTransaction(id: string): Promise<PeyTransaction> {
     this.calls.push({ method: 'getTransaction', input: { id } });
 
@@ -104,7 +92,7 @@ export class FakePeyClient implements PeyClient {
     return { ...paid };
   }
 
-  /** Makes the next push fail, to rehearse the QR/link fallback. */
+  /** Makes the next push fail, to rehearse the owner's error reply. */
   failNextPush(error: PeyError): void {
     this.nextPushError = error;
   }

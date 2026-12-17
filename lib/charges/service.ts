@@ -94,24 +94,16 @@ export interface ChargesServiceDeps {
    * business amount. Null or absent charges the real amount.
    */
   demoAmountOverrideCents?: number | null;
-  /** `NEXT_PUBLIC_APP_URL`: where a payment link returns the payer. */
-  appUrl?: string;
   now?: () => Date;
-}
-
-export interface PaymentLinkCharge {
-  charge: Charge;
-  kind: ChargeKind;
-  url: string;
 }
 
 /**
  * What the agent needs from charges. The jury console plugs in a read-only
- * implementation, so it can never confirm, send or link a charge.
+ * implementation, so it can never confirm or send a charge.
  */
 export type ChargesPort = Pick<
   ChargesService,
-  'draftCharge' | 'confirmDraft' | 'executeCharge' | 'rejectDraft' | 'createPaymentLink'
+  'draftCharge' | 'confirmDraft' | 'executeCharge' | 'rejectDraft'
 >;
 
 /**
@@ -134,7 +126,6 @@ export class ChargesService {
   private readonly transaction: ChargesTransaction;
   private readonly expirationSeconds: number;
   private readonly demoAmountOverrideCents: number | null;
-  private readonly appUrl: string;
   private readonly now: () => Date;
 
   constructor(deps: ChargesServiceDeps) {
@@ -148,7 +139,6 @@ export class ChargesService {
       deps.demoAmountOverrideCents && deps.demoAmountOverrideCents > 0
         ? deps.demoAmountOverrideCents
         : null;
-    this.appUrl = (deps.appUrl ?? '').replace(/\/+$/, '');
     this.now = deps.now ?? (() => new Date());
   }
 
@@ -309,75 +299,6 @@ export class ChargesService {
 
     logEvent('charges.draft.rejected', { draftId });
     return this.drafts.updateStatus(draft.id, 'rejected');
-  }
-
-  /**
-   * The fallback when a push cannot reach the payer (no CoDi, or it expired):
-   * a Pey payment link for what the commitment owes, for the owner to
-   * forward. No money moves until the payer opens it, so it needs no "SÍ".
-   * The amount comes from the database, like every other charge.
-   */
-  async createPaymentLink(commitmentId: number): Promise<PaymentLinkCharge> {
-    if (!this.appUrl.startsWith('https://')) {
-      throw new ChargeError('COMMITMENT_NOT_CHARGEABLE', 'NEXT_PUBLIC_APP_URL must be an HTTPS URL');
-    }
-
-    return this.transaction(async (repos) => {
-      const commitment = await repos.commitments.findById(commitmentId);
-
-      if (!commitment) {
-        throw new ChargeError('COMMITMENT_NOT_FOUND', `Commitment ${commitmentId} not found`);
-      }
-
-      const kind = (Object.keys(CHARGEABLE_FROM) as ChargeKind[]).find(
-        (candidate) =>
-          CHARGEABLE_FROM[candidate].includes(commitment.status) &&
-          amountDue(commitment, candidate) > 0
-      );
-
-      if (!kind) {
-        throw new ChargeError(
-          'COMMITMENT_NOT_CHARGEABLE',
-          `Nothing to charge for a commitment in status ${commitment.status}`
-        );
-      }
-
-      const amountCents = amountDue(commitment, kind);
-      const chargedAmountCents = this.demoAmountOverrideCents ?? amountCents;
-      const returnUrl = `${this.appUrl}/demo`;
-
-      const link = await this.pey.createPaymentLink({
-        amountCents: chargedAmountCents,
-        successUrl: returnUrl,
-        backUrl: returnUrl,
-      });
-
-      const charge = await repos.charges.create({
-        commitmentId: commitment.id,
-        method: 'link',
-        amountCents,
-        chargedAmountCents,
-        concept: conceptFor(kind, commitment.service),
-        peyChargeId: link.id,
-        status: 'pending',
-      });
-
-      const transition = AFTER_EXECUTION[kind];
-
-      if (commitment.status === transition.from) {
-        await repos.commitments.updateStatus(commitment.id, transition.to);
-      }
-
-      logEvent('charges.link.created', {
-        chargeId: charge.id,
-        commitmentId: commitment.id,
-        kind,
-        amountCents,
-        chargedAmountCents,
-      });
-
-      return { charge, kind, url: link.url };
-    });
   }
 
   private confirmationRefusal(draft: ChargeDraft, message: OwnerMessage): ChargeError | null {

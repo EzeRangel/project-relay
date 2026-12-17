@@ -77,7 +77,7 @@ export const home = {
         body: "A {name} le llega una solicitud por el monto exacto, a nombre de tu negocio, y la aprueba con su huella. No crea una cuenta ni copia datos bancarios.",
         question: "¿Y si su banco no tiene esa opción?",
         answer:
-          "Relay te da un link para que pague con CoDi o con tarjeta. Si el cobro vence, le mandas uno nuevo desde el mismo chat.",
+          "Por ahora Relay solo cobra por CoDi, así que necesita un banco que lo tenga activado. Si no se puede mandar el cobro, Relay te avisa en el chat. Si vence, le mandas uno nuevo desde ahí mismo.",
       },
       {
         title: "Sabes que pagó porque lo confirma el banco.",
@@ -325,14 +325,13 @@ export const home = {
     ],
     statesTitle: "Estados del cobro",
     statesNote:
-      "Un cobro vencido o rechazado se puede volver a mandar, o cambiar por un link de CoDi o tarjeta.",
+      "Un cobro vencido o rechazado se puede volver a mandar desde el mismo chat.",
     worksTitle: "Qué funciona en esta versión",
     works: [
       "Crear la cita a partir del mensaje",
       "Generar el cobro",
       "Confirmar el pago con los webhooks de pey",
       "Avisar al negocio por WhatsApp",
-      "QR y link de respaldo",
       "Confirmar la cita al cliente por WhatsApp",
     ],
     stackTitle: "Con qué está hecho",

@@ -4,7 +4,9 @@ Hallazgos de la prueba de punta a punta del 10 de diciembre de 2026: un push a u
 
 ## 1. Relay no registra los pagos hechos por link
 
-**Qué pasa.** `charge_fallback` crea un link de Pey (`POST /payment-link/create`) y guarda un cobro `method: 'link'` en `pending` con `pey_charge_id` = id del link. Si el cliente lo paga, Relay no se entera:
+> **Fuera de v1.** La v1 no da soporte a links de pago (decisión del 17 de diciembre de 2026, #24). Aplica solo si se reintroducen (#21).
+
+**Qué pasaba.** `charge_fallback` creaba un link de Pey (`POST /payment-link/create`) y guardaba un cobro `method: 'link'` en `pending` con `pey_charge_id` = id del link. Si el cliente lo paga, Relay no se entera:
 
 - `parsePeyWebhook` (`lib/pey/webhook.ts`) solo acepta `codi.pn.payment_received` y `codi.qr.payment_received`. Pey avisa los pagos por link con otro evento, **`payment_link.status_updated`**, que hoy se ignora (`{ ignored: 'unsupported_event' }`).
 - `refreshPendingPayments()` (`lib/payments/service.ts`) solo consulta cobros `codi_pn`, así que «¿Ya pagó …?» responde «sigue pendiente» para siempre.
@@ -18,13 +20,13 @@ Hallazgos de la prueba de punta a punta del 10 de diciembre de 2026: un push a u
 
 Documentación: https://docs.pey.mx/en/docs/webhooks/payment-link/status-update/ y https://docs.pey.mx/en/docs/api/get-payment-link/
 
-## 2. El mensaje del link promete tarjeta y la cuenta solo acepta CoDi
+## 2. Retirado
 
-**Qué pasa.** `AgentTools.paymentLink` (`lib/agent/tools.ts`) responde «Reenvíaselo; puede pagar con CoDi o con tarjeta». Sin embargo, `GET /payment-link/{id}` devuelve `paymentMethods: ["CODI"]` para nuestra cuenta. La descripción de la herramienta `charge_fallback` también dice «(CoDi o tarjeta)».
-
-**Cómo resolverlo.** Escribir el mensaje a partir de los `paymentMethods` reales del link, o quitar «o con tarjeta» mientras la cuenta no tenga tarjeta. Avisar también de la comisión (punto 4) para que el negocio no se sorprenda.
+El mensaje del link prometía tarjeta. Se resolvió al quitar los links de pago (#24).
 
 ## 3. Los links de pago no vencen
+
+> **Fuera de v1.** La v1 no da soporte a links de pago (decisión del 17 de diciembre de 2026, #24). Aplica solo si se reintroducen (#27).
 
 **Qué pasa.** `POST /payment-link/create` no acepta ningún parámetro de vencimiento, y los estados posibles de un link son `PENDING`, `PROCESSING`, `PAID` y `PARTIAL`, sin uno de vencido. A diferencia del push y del QR, que tienen `expiration`, un link se puede pagar indefinidamente. Si la cita se cancela o el anticipo ya se cubrió por otro medio, el cliente todavía puede pagar el link.
 
@@ -36,15 +38,19 @@ Documentación: https://docs.pey.mx/en/docs/webhooks/payment-link/status-update/
 
 ## 4. El link cobra comisión al cliente
 
+> **Fuera de v1.** La v1 no da soporte a links de pago (decisión del 17 de diciembre de 2026, #24). Aplica solo si se reintroducen (#23).
+
 **Qué pasa.** El checkout de Pey (`app.mipey.mx/checkout/payment-link/…`) mostró una comisión de **$2.50** sobre un cobro de $0.01. La comisión aparece como `amountBreakdown.fee` y se suma a lo que paga el cliente. El push y el QR CoDi no cobran comisión. No encontramos la tarifa publicada en la documentación de Pey.
 
 ## 5. Clientes sin CoDi
 
-Un push a un teléfono que no está registrado en CoDi falla de inmediato, y Relay ya lo maneja: «No pude mandar el cobro a …: El teléfono no está ligado a ninguna aplicación bancaria en CoDi. Puedes pedirme que lo reintente o que le mande un link de pago.» Opciones para producción, por decidir:
+> **Fuera de v1.** La v1 solo cobra por push CoDi. El plan B se decide en #22.
+
+Un push a un teléfono que no está registrado en CoDi falla de inmediato, y Relay ya lo maneja: «No pude mandar el cobro a …: El teléfono no está ligado a ninguna aplicación bancaria en CoDi. Puedes pedirme que lo reintente.» Opciones para producción, por decidir:
 
 - **Ayudar a activar CoDi.** Una guía corta por banco que el negocio le reenvíe a su cliente.
-- **QR efímero por cobro en lugar del link.** No tiene comisión y sí vence. Con un número de WhatsApp de producción se puede mandar como imagen; el sandbox de Kapso solo manda texto.
-- **Esquema de precios que absorba la comisión**, si el link sigue siendo necesario.
+- **QR efímero por cobro.** No tiene comisión y sí vence. Con un número de WhatsApp de producción se puede mandar como imagen; el sandbox de Kapso solo manda texto.
+- **Esquema de precios que absorba la comisión**, si algún día se reintroducen los links.
 
 ## 6. Relay no avisa cuando un push vence
 
@@ -73,7 +79,7 @@ Cuando un push vence sin pago, el cobro pasa a `expired` solo al consultarlo (po
 
 ## 11. Los pagos parciales no están modelados
 
-**Qué pasa.** Un pago se asume que cubre su cobro completo: la cita avanza por `charge.amount_cents`, no por lo que llegó, y la confirmación dice el monto de negocio del cobro. Con los links de pago (que hoy no se registran) el problema es latente; con un pago parcial real, el aviso mentiría sobre lo recibido y la cita avanzaría de más.
+**Qué pasa.** Un pago se asume que cubre su cobro completo: la cita avanza por `charge.amount_cents`, no por lo que llegó, y la confirmación dice el monto de negocio del cobro. El problema es latente: la v1 no tiene links de pago, que eran los que admitían parciales; con un pago parcial real, el aviso mentiría sobre lo recibido y la cita avanzaría de más.
 
 **Cómo resolverlo.** Modelar pagos parciales antes de aceptar links o de permitir más de un pago por cobro, y componer la confirmación con el monto efectivamente liquidado.
 

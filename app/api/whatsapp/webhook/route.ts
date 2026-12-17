@@ -152,7 +152,6 @@ async function buildService(): Promise<WhatsAppService> {
     expirationSeconds,
     demoAmountOverrideCents:
       Number.isInteger(overrideCents) && overrideCents > 0 ? overrideCents : null,
-    appUrl: env.NEXT_PUBLIC_APP_URL,
   });
 
   const payments = new PaymentsService({

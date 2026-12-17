@@ -50,17 +50,6 @@ export interface QrResult {
   qrImage: string | null;
 }
 
-export interface PaymentLinkInput {
-  amountCents: number;
-  successUrl: string;
-  backUrl: string;
-}
-
-export interface PaymentLinkResult {
-  id: string;
-  url: string;
-}
-
 export type PeyTransactionStatus = 'PENDING' | 'PAID';
 
 /**
@@ -83,7 +72,6 @@ export interface PeyTransaction {
 export interface PeyClient {
   createPushCharge(input: PushChargeInput): Promise<PushChargeResult>;
   createQr(input: QrInput): Promise<QrResult>;
-  createPaymentLink(input: PaymentLinkInput): Promise<PaymentLinkResult>;
   getTransaction(id: string): Promise<PeyTransaction>;
 }
 
@@ -132,11 +120,6 @@ const qrResponse = z.object({
   id: z.string().min(1),
   qrString: z.string().min(1),
   qrImage: z.string().nullish(),
-});
-
-const linkResponse = z.object({
-  id: z.string().min(1),
-  url: z.string().min(1),
 });
 
 const transactionResponse = z.object({
@@ -223,16 +206,6 @@ export class HttpPeyClient implements PeyClient {
     });
 
     return { id: result.id, qrString: result.qrString, qrImage: result.qrImage ?? null };
-  }
-
-  async createPaymentLink(input: PaymentLinkInput): Promise<PaymentLinkResult> {
-    validatePaymentLinkInput(input);
-
-    return this.request('POST', '/payment-link/create', linkResponse, {
-      amount: toPesos(input.amountCents),
-      successUrl: input.successUrl,
-      backUrl: input.backUrl,
-    });
   }
 
   async getTransaction(id: string): Promise<PeyTransaction> {
@@ -384,20 +357,6 @@ export function validateQrInput(input: QrInput): number {
   return expiration;
 }
 
-/** See `validatePushInput`. */
-export function validatePaymentLinkInput(input: PaymentLinkInput): void {
-  toPesos(input.amountCents);
-
-  for (const [name, value] of [
-    ['successUrl', input.successUrl],
-    ['backUrl', input.backUrl],
-  ] as const) {
-    if (!isHttpsUrl(value)) {
-      throw invalidParameter(`${name} must be an HTTPS URL`);
-    }
-  }
-}
-
 function toPesos(cents: number): number {
   try {
     return centsToPesos(cents);
@@ -408,14 +367,6 @@ function toPesos(cents: number): number {
 
 function truncateConcept(concept: string): string {
   return Array.from(concept.trim()).slice(0, CONCEPT_MAX_LENGTH).join('');
-}
-
-function isHttpsUrl(value: string): boolean {
-  try {
-    return new URL(value).protocol === 'https:';
-  } catch {
-    return false;
-  }
 }
 
 function invalidParameter(message: string): PeyError {

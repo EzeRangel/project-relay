@@ -297,43 +297,6 @@ describe('HttpPeyClient.createQr', () => {
   });
 });
 
-describe('HttpPeyClient.createPaymentLink', () => {
-  it('creates a link with HTTPS return URLs', async () => {
-    const fetchMock = mockFetch(json({ id: '01JLINK', url: 'https://pay.pey.mx/l/abc' }));
-
-    const client = new HttpPeyClient(config);
-    const result = await client.createPaymentLink({
-      amountCents: 15000,
-      successUrl: 'https://project-relay-omega.vercel.app/demo',
-      backUrl: 'https://project-relay-omega.vercel.app/demo',
-    });
-
-    expect(result).toEqual({ id: '01JLINK', url: 'https://pay.pey.mx/l/abc' });
-
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://api.pey.mx/payment-link/create');
-    expect(JSON.parse(init.body)).toEqual({
-      amount: 150,
-      successUrl: 'https://project-relay-omega.vercel.app/demo',
-      backUrl: 'https://project-relay-omega.vercel.app/demo',
-    });
-  });
-
-  it('refuses plain HTTP return URLs', async () => {
-    mockFetch();
-
-    const client = new HttpPeyClient(config);
-
-    await expect(
-      client.createPaymentLink({
-        amountCents: 1,
-        successUrl: 'http://localhost:3000',
-        backUrl: 'https://ok.example',
-      })
-    ).rejects.toThrow(PeyError);
-  });
-});
-
 describe('HttpPeyClient.getTransaction', () => {
   it('maps a paid transaction to cents and a Date, dropping the payer metadata', async () => {
     const fetchMock = mockFetch(
