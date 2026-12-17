@@ -16,7 +16,6 @@ describe('ReadOnlyCharges', () => {
   it('refuses every operation that could move money', async () => {
     await expect(charges.confirmDraft(1, message)).rejects.toBeInstanceOf(ChargeError);
     await expect(charges.executeCharge(1)).rejects.toBeInstanceOf(ChargeError);
-    await expect(charges.createPaymentLink(1)).rejects.toBeInstanceOf(ChargeError);
   });
 });
 

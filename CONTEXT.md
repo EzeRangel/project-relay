@@ -50,7 +50,7 @@
   The commitment holds what the client owes: client, service, date, total, optional deposit. The charge holds what was asked of the payer. They only diverge in demo mode.
 
 - **A Charge is not a Payment.**
-  A charge is a CoDi payment request (push, QR, or link). A payment is a settled transfer, identified by Pey's `transactionId`. One charge may produce zero, one, or many payments: a QR is payable until it expires, and the demo QR never expires. See `docs/adr/0002-cobro-no-es-pago.md`.
+  A charge is a CoDi payment request (push or QR; `link` only in old rows, since v1 has no payment links). A payment is a settled transfer, identified by Pey's `transactionId`. One charge may produce zero, one, or many payments: a QR is payable until it expires, and the demo QR never expires. See `docs/adr/0002-cobro-no-es-pago.md`.
 
 - **Two amounts per charge.**
   `amount_cents` is what the client owes. `charged_amount_cents` is what was actually sent to Pey. In demo mode the second is one cent and the first is untouched. Never collapse them.

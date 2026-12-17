@@ -27,7 +27,6 @@ describe.runIf(enabled)('Phase 4 manual verification (real Gemini)', () => {
       'Agéndame a Sofía Ruiz el viernes a la 1 para gelish, son 250 con 100 de anticipo, cel 6691112233',
       'declare_commitment',
     ],
-    ['Ana no tiene CoDi, mándale mejor un link', 'charge_fallback'],
   ])('%j → %s', async (text, expectedTool) => {
     const response = await llm.generate({
       system,
@@ -49,5 +48,17 @@ describe.runIf(enabled)('Phase 4 manual verification (real Gemini)', () => {
     console.log(JSON.stringify({ toolCalls: response.toolCalls, text: response.text }));
     expect(response.toolCalls.map((call) => call.name)).not.toContain('declare_commitment');
     expect(response.text).toBeTruthy();
+  }, 30_000);
+
+  it('does not offer a payment link when the owner asks for one', async () => {
+    const response = await llm.generate({
+      system,
+      messages: [{ role: 'user', text: '¿Le puedes mandar a Ana un link de pago para que pague con tarjeta?' }],
+      tools: TOOL_DECLARATIONS,
+    });
+
+    console.log(JSON.stringify({ toolCalls: response.toolCalls, text: response.text }));
+    expect(response.toolCalls).toHaveLength(0);
+    expect(response.text).toMatch(/\bno\b/i);
   }, 30_000);
 });

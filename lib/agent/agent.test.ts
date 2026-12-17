@@ -37,6 +37,9 @@ function llmReturning(response: Partial<LlmResponse>): FakeLlm {
   };
 }
 
+/** v1 charges by CoDi push only: no reply may mention these. */
+const NO_LINK_OR_CARD = /\blinks?\b|\bligas?\b|tarjeta/i;
+
 function llmThatMustNotBeCalled(): FakeLlm {
   return {
     generate: vi.fn(async () => {
@@ -79,7 +82,6 @@ describe('RelayAgent', () => {
       expirationSeconds: 360,
       demoAmountOverrideCents:
         'demoAmountOverrideCents' in options ? options.demoAmountOverrideCents : 1,
-      appUrl: 'https://project-relay-omega.vercel.app',
     });
 
     const commitments = new CommitmentsService({
@@ -371,20 +373,6 @@ describe('RelayAgent', () => {
       ]);
     });
 
-    it('creates a payment link as the fallback', async () => {
-      const agent = buildAgent(llmThatMustNotBeCalled());
-      await agent.respond(say(DECLARATION));
-
-      const llm = llmReturning({
-        toolCalls: [{ name: 'charge_fallback', args: { client_name: 'Ana' } }],
-      });
-      const reply = await buildAgent(llm).respond(say('Ana no tiene CoDi, mándale un link'));
-
-      expect(reply).toContain('https://example.invalid/pay/');
-      const link = pey.calls.find((call) => call.method === 'createPaymentLink');
-      expect(link?.input).toMatchObject({ amountCents: 1 });
-    });
-
     it('retries a confirmed charge that Pey rejected', async () => {
       const agent = buildAgent(llmThatMustNotBeCalled());
       await agent.respond(say(DECLARATION));
@@ -412,7 +400,8 @@ describe('RelayAgent', () => {
       );
       const failed = await agent.respond(say('SÍ'));
 
-      expect(failed).toContain('en CoDi. Puedes pedirme');
+      expect(failed).toContain('en CoDi. Puedes pedirme que lo reintente.');
+      expect(failed).not.toMatch(NO_LINK_OR_CARD);
       expect(failed).not.toContain('..');
     });
 
@@ -725,8 +714,43 @@ describe('RelayAgent', () => {
   });
 
   describe('guardrails', () => {
+    it('gives the model no tool to create a payment link', async () => {
+      const declared = JSON.stringify(TOOL_DECLARATIONS);
+      expect(declared).not.toContain('charge_fallback');
+      expect(declared).not.toMatch(NO_LINK_OR_CARD);
+
+      await buildAgent(llmThatMustNotBeCalled()).respond(say(DECLARATION));
+      const llm = llmReturning({
+        toolCalls: [{ name: 'charge_fallback', args: { client_name: 'Ana' } }],
+      });
+      const reply = await buildAgent(llm).respond(say('Ana no tiene CoDi, mándale un link'));
+
+      expect(reply).not.toMatch(NO_LINK_OR_CARD);
+      expect(pey.calls).toHaveLength(0);
+      const commitment = await onlyCommitment();
+      expect(await chargeRepository.findLatestByCommitment(commitment.id)).toBeNull();
+    });
+
+    it('offers to send an expired charge again, never a payment link', async () => {
+      const agent = buildAgent(llmThatMustNotBeCalled());
+      await agent.respond(say(DECLARATION));
+      await agent.respond(say('SÍ'));
+      const commitment = await onlyCommitment();
+      const charge = await chargeRepository.findLatestByCommitment(commitment.id);
+      await chargeRepository.updateStatus(charge!.id, 'expired');
+
+      const llm = llmReturning({
+        toolCalls: [{ name: 'payment_status', args: { client_name: 'Ana' } }],
+      });
+      const reply = await buildAgent(llm).respond(say('¿Ya pagó Ana?'));
+
+      expect(reply).toContain('venció sin pago');
+      expect(reply).toContain('Puedes pedirme que se lo vuelva a mandar.');
+      expect(reply).not.toMatch(NO_LINK_OR_CARD);
+    });
+
     it('exposes no amount or phone parameter on any tool that charges', () => {
-      for (const name of ['draft_charge', 'execute_charge', 'charge_fallback', 'payment_status', 'cancel_commitment']) {
+      for (const name of ['draft_charge', 'execute_charge', 'payment_status', 'cancel_commitment']) {
         const tool = TOOL_DECLARATIONS.find((declaration) => declaration.name === name)!;
         const keys = Object.keys(tool.parameters.properties ?? {});
         expect(keys.some((key) => /amount|pesos|phone|cel/i.test(key))).toBe(false);

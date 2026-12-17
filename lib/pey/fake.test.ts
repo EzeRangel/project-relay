@@ -32,13 +32,9 @@ describe('FakePeyClient', () => {
     const pey = new FakePeyClient();
 
     await pey.createQr({ amountCents: 1, concept: 'Demo', expirationSeconds: 0 });
-    await pey.createPaymentLink({
-      amountCents: 100,
-      successUrl: 'https://example.com/ok',
-      backUrl: 'https://example.com/back',
-    });
+    await pey.createPushCharge({ amountCents: 1, phoneNumber: '6691234567', concept: 'Demo' });
 
-    expect(pey.calls.map((call) => call.method)).toEqual(['createQr', 'createPaymentLink']);
+    expect(pey.calls.map((call) => call.method)).toEqual(['createQr', 'createPushCharge']);
   });
 
   it('rejects the same invalid input the real client rejects', async () => {
@@ -59,7 +55,7 @@ describe('FakePeyClient', () => {
     });
   });
 
-  it('can be told to fail the next push, to rehearse the fallback path', async () => {
+  it('can be told to fail the next push, to rehearse the error reply', async () => {
     const pey = new FakePeyClient();
     pey.failNextPush(new PeyError('Payer has no CoDi', { status: 400, type: 'INVALID_STATE' }));
 

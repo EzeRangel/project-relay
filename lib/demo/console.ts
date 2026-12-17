@@ -1,10 +1,5 @@
 import { RelayAgent } from '../agent/agent';
-import {
-  ChargeError,
-  type ChargeKind,
-  type ChargesPort,
-  type PaymentLinkCharge,
-} from '../charges/service';
+import { ChargeError, type ChargeKind, type ChargesPort } from '../charges/service';
 import type { CommitmentsService } from '../commitments/service';
 import type { ChargeDraft } from '../../repositories/interfaces/IChargeDraftRepository';
 import type { OwnerAgent } from '../../services/WhatsAppService';
@@ -54,10 +49,6 @@ export class ReadOnlyCharges implements ChargesPort {
 
   async rejectDraft(): Promise<ChargeDraft | null> {
     return null;
-  }
-
-  async createPaymentLink(): Promise<PaymentLinkCharge> {
-    throw readOnly('create a payment link');
   }
 }
 

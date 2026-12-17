@@ -10,7 +10,7 @@ Relay es un asistente de WhatsApp para negocios con citas, empezando por salones
 
 - Registra una cita con nombre, servicio, fecha, total, anticipo y celular de diez dígitos.
 - Calcula el anticipo en código; el modelo nunca decide montos ni teléfonos.
-- Manda un push CoDi al celular de la clienta. Si el push falla, puede ofrecer un QR o un link de pago.
+- Manda un push CoDi al celular de la clienta. Si el push falla, le avisa al negocio y puede reintentarlo.
 - Solo cobra después de un «SÍ» del negocio que llegue después del borrador del cobro.
 - Registra pagos por webhook y por polling, de forma idempotente.
 - Avisa al negocio y confirma a la clienta por WhatsApp cuando el pago se liquida.
@@ -132,7 +132,7 @@ También existen verificaciones manuales opt-in en `scripts/verify-phase{3,4,5}.
 | Pey / CoDi | `PEY_API_KEY`, `PEY_WEBHOOK_SECRET`, `PEY_BANK_ACCOUNT_ID`, `CODI_EXPIRATION_SECONDS` |
 | Kapso / WhatsApp | `KAPSO_API_KEY`, `KAPSO_WEBHOOK_SECRET`, `KAPSO_PHONE_NUMBER_ID` |
 | Gemini | `GEMINI_API_KEY`, `GEMINI_LLM_MODEL` |
-| Demo | `DEMO_OWNER_PHONE`, `DEMO_AMOUNT_OVERRIDE_CENTS`, `DEMO_RESET_TOKEN`, `REHEARSAL`, `NEXT_PUBLIC_APP_URL` |
+| Demo | `DEMO_OWNER_PHONE`, `DEMO_AMOUNT_OVERRIDE_CENTS`, `DEMO_RESET_TOKEN`, `REHEARSAL` |
 
 `REHEARSAL=1` usa un cliente Pey simulado: sirve para probar el flujo completo sin mover dinero.
 
@@ -154,7 +154,7 @@ conductor/        tracks archivados y workflow de trabajo
 
 Proyecto del **Hackatón México 2026 de Pey**. La versión actual cobra anticipos por CoDi y confirma el pago a la clienta por WhatsApp. La demo pública queda disponible hasta el 31 de enero de 2027.
 
-Los pendientes conocidos —pagos por link, plantillas de Meta, pagos parciales, recordatorios y la garantía de entrega de avisos— están en [`docs/PENDIENTES.md`](./docs/PENDIENTES.md).
+Los pendientes conocidos —clientes sin CoDi, plantillas de Meta, pagos parciales, recordatorios y la garantía de entrega de avisos— están en [`docs/PENDIENTES.md`](./docs/PENDIENTES.md).
 
 ## Documentación
 

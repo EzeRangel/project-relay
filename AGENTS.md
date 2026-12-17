@@ -177,7 +177,7 @@ Business logic must never live inside Route Handlers.
 The owner is the only allowed sender (`DEMO_OWNER_PHONE`). `WhatsAppService` deduplicates inbound messages by WhatsApp message id and stores the conversation before replying.
 
 - A deterministic command layer handles the demo commands before the model.
-- Gemini function calling selects tools: `declare_commitment`, `draft_charge`, `execute_charge`, `charge_fallback`, `cancel_commitment`, `weekly_summary`, and `payment_status`.
+- Gemini function calling selects tools: `declare_commitment`, `draft_charge`, `execute_charge`, `cancel_commitment`, `weekly_summary`, and `payment_status`.
 - Amounts, phone numbers, and the `SÍ` confirmation are produced in code, never by the model. A charge executes only after an owner message matching the confirmation pattern that arrives after the draft exists.
 - An appointment with no deposit stays `draft` until the owner's `SÍ`; only then is it `confirmed` and the client told. `No` cancels it. `SÍ` and `No` apply to the newest pending action only, charge or appointment.
 - Replies that mention money are written in code. The model's own text is used only when it calls no tool, which is how it asks for missing data.
@@ -195,7 +195,7 @@ v0.2 core entities:
 
 - `commitments` — what the client owes: client, service, date, total, deposit.
 - `charge_drafts` — a charge waiting for the owner's `SÍ`.
-- `charges` — a request to pay (push, QR or link). Not a payment.
+- `charges` — a request to pay (push or QR). Not a payment. The `link` method only exists in old rows: v1 has no payment links.
 - `payments` — a settled CoDi transfer, keyed by Pey's `transactionId`.
 - `webhook_events` — idempotency for Pey and Kapso deliveries.
 
