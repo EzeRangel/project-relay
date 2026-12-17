@@ -59,12 +59,6 @@ Cuando un push vence sin pago, el cobro pasa a `expired` solo al consultarlo (po
 
 **Cómo resolverlo.** Usar un outbox persistido: en la misma transacción del pago o de la declaración, insertar un job `client.notify` / `owner.notify` en `jobs`, y que el cron de cada minuto lo mande con reintentos. Eso da *at-least-once*. Para no duplicar avisos, marcar el job como enviado en cuanto Kapso responde. Requiere migración solo si `jobs` no admite el payload. Mientras tanto, la garantía queda documentada en la §8 del spec de notificaciones.
 
-## 8. Un anticipo igual al total no liquida la cita
-
-**Qué pasa.** `statusAfterPayment` (`lib/payments/service.ts`) solo pasa a `settled` desde `completed`, y a `completed` se llega al preparar el cobro del saldo. Si el anticipo cubre el total, el pago deja la cita en `confirmed` sin nada por cobrar: nunca llega a `settled`, la clienta recibe «apartada» y no «liquidada», y la cita sigue abierta para las búsquedas por nombre (`OPEN_STATUSES`). El resumen semanal no se afecta porque calcula con montos, no con el estado. Es anterior a las notificaciones al cliente.
-
-**Cómo resolverlo.** En `statusAfterPayment`, si el pago cubre el total, pasar directo a `settled` aunque venga de `awaiting_deposit` o `confirmed`, y avisar «liquidada».
-
 ## 9. El cliente no puede responder a Relay
 
 **Qué pasa.** El webhook de Kapso solo acepta mensajes del número del negocio (`DEMO_OWNER_PHONE`); cualquier respuesta del cliente al aviso se ignora. La confirmación es de una sola vía y el negocio sigue enterándose por WhatsApp aparte si la clienta contesta.
@@ -94,3 +88,9 @@ Cuando un push vence sin pago, el cobro pasa a `expired` solo al consultarlo (po
 **Qué pasa.** `conductor/product-guidelines.md` pide emojis y negritas; el copy de las confirmaciones es plano por decisión deliberada y quedó diferido. Además, `AGENTS.md` sigue diciendo que `appointments` es la entidad central y no lista `commitments`, `charges`, `payments` ni `webhook_events`.
 
 **Cómo resolverlo.** Aplicar el formato de `product-guidelines.md` al copy cuando se apruebe, y actualizar `AGENTS.md` en una pasada de documentación.
+
+## 14. Una cita liquidada antes de ocurrir ya no se encuentra por nombre
+
+**Qué pasa.** Todo pago que cubre el total pasa la cita a `settled`, y `findOpenByClientName` (`lib/commitments/service.ts`) solo busca en `OPEN_STATUSES`, que no incluye ese estado. Si la clienta paga todo por adelantado, «cancela la cita de Ana» y «¿ya pagó Ana?» responden «No encontré a Ana entre tus citas activas», aunque la cita todavía no haya ocurrido. Ya pasaba al pagar el saldo; con un anticipo igual al total puede pasar días antes de la cita.
+
+**Cómo resolverlo.** Que cancelar y consultar el pago también encuentren citas `settled` cuya fecha no ha pasado, sin agregar `settled` a `OPEN_STATUSES`: preparar cobros y links debe seguir viendo solo citas con algo por cobrar. Al cancelar una cita liquidada, la respuesta no debe llamar «anticipo» al monto completo pagado.
