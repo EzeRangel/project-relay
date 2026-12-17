@@ -189,6 +189,20 @@ describe('HttpPeyClient retries', () => {
     expect(sleep).toHaveBeenCalledWith(2000);
   });
 
+  it('caps a long Retry-After at five seconds', async () => {
+    const sleep = vi.fn().mockResolvedValue(undefined);
+    const fetchMock = mockFetch(
+      json(peyError('CALL_LIMIT_REACHED', 'Slow down'), 429, { 'retry-after': '3600' }),
+      json({ transactionId: 't', codiId: 'c' })
+    );
+
+    const client = new HttpPeyClient({ ...config, sleep });
+    await client.createPushCharge({ amountCents: 1, phoneNumber: '6691234567', concept: 'x' });
+
+    expect(sleep.mock.calls).toEqual([[5000]]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('retries on 503 and gives up after the retry budget', async () => {
     const fetchMock = mockFetch(
       json(peyError('SERVICE_UNAVAILABLE', 'Down'), 503),

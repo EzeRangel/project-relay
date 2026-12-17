@@ -1,5 +1,6 @@
 import { formatWhen } from '../agent/dates';
 import { formatPesos } from '../agent/format';
+import { describeSendFailure } from '../kapso/client';
 import { logEvent } from '../log';
 import {
   ownerWarning,
@@ -405,10 +406,7 @@ export class PaymentsService {
     try {
       await this.notifyOwner(text);
     } catch (error) {
-      logEvent('payments.notify.failed', {
-        chargeId,
-        error: errorMessage(error),
-      });
+      logEvent('payments.notify.failed', { chargeId, ...describeSendFailure(error) });
     }
   }
 

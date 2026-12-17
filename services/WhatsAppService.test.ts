@@ -8,6 +8,8 @@ import { DrizzleConversationRepository } from '../repositories/drizzle/DrizzleCo
 import { DrizzleCustomerRepository } from '../repositories/drizzle/DrizzleCustomerRepository';
 import { DrizzleMessageRepository } from '../repositories/drizzle/DrizzleMessageRepository';
 import { businesses, conversations, customers, messages } from '../db/schema';
+import { KapsoError } from '../lib/kapso/client';
+import { phoneTag } from '../lib/log';
 import type { KapsoInboundMessage } from '../lib/kapso/webhook';
 import type { ClientConfirmation, ClientNotifyResult } from '../lib/notifications/clientNotifier';
 
@@ -286,6 +288,40 @@ describe('WhatsAppService Integration Tests', () => {
 
       expect(result).toMatchObject({ status: 'reply_failed' });
       expect(notifyClient).not.toHaveBeenCalled();
+    });
+
+    it('logs only status and code when the owner cannot be reached', async () => {
+      const failure = { error: 'send_failed', httpStatus: 400, code: 131047 };
+      const rejection = new KapsoError(
+        `Re-engagement message to ${OWNER_PHONE}: window closed`,
+        400,
+        131047
+      );
+
+      const replyLog = vi.fn();
+      messenger.sendText.mockRejectedValueOnce(rejection);
+      const result = await buildWithNotifier({ log: replyLog }).handleInbound(inbound());
+
+      expect(result).toEqual({ status: 'reply_failed', ...failure });
+      expect(replyLog).toHaveBeenCalledWith('whatsapp.reply.failed', {
+        phoneTag: phoneTag(OWNER_PHONE),
+        ...failure,
+      });
+
+      // The reply goes out, the client notice fails and so does the warning.
+      const warningLog = vi.fn();
+      notifyClient.mockResolvedValueOnce({ status: 'failed', error: 'send_failed' });
+      messenger.sendText
+        .mockResolvedValueOnce({ messageId: 'wamid.reply.ok' })
+        .mockRejectedValueOnce(rejection);
+      await buildWithNotifier({ log: warningLog }).handleInbound(
+        inbound({ messageId: 'wamid.test.2' })
+      );
+
+      expect(warningLog).toHaveBeenCalledWith('client.notify.warning_failed', {
+        commitmentId: notice.commitment.id,
+        ...failure,
+      });
     });
 
     it('skips and logs the notice when the agent returns an empty reply', async () => {

@@ -529,6 +529,31 @@ describe('PaymentsService Integration Tests', () => {
       vi.restoreAllMocks();
     });
 
+    it('logs only status and code when the owner send fails, never the provider message', async () => {
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      notifyOwner.mockRejectedValueOnce(
+        new KapsoError('Re-engagement message to 525550109876: window closed', 400, 131047)
+      );
+      const commitment = await newCommitment();
+      const charge = await newPushCharge(commitment.id, 'txn-1');
+
+      await service.handleWebhook('wh-1', pushEvent('txn-1'));
+
+      const entries = log.mock.calls.map(
+        ([line]) => JSON.parse(String(line)) as Record<string, unknown>
+      );
+      expect(entries.filter((entry) => entry.event === 'payments.notify.failed')).toEqual([
+        {
+          event: 'payments.notify.failed',
+          chargeId: charge.id,
+          error: 'send_failed',
+          httpStatus: 400,
+          code: 131047,
+        },
+      ]);
+      vi.restoreAllMocks();
+    });
+
     it('keeps the payment, charge and commitment when the client send fails, and warns the owner separately', async () => {
       notifyClient.mockResolvedValueOnce({ status: 'failed', error: 'send_failed', httpStatus: 400, code: 131047 });
       const commitment = await newCommitment();

@@ -86,8 +86,8 @@ describe('KapsoClient', () => {
     expect(error.code).toBe(131047);
   });
 
-  it('wraps a non-JSON error body', async () => {
-    mockFetch(new Response('upstream exploded', { status: 502 }));
+  it('never puts a non-JSON error body in the message', async () => {
+    mockFetch(new Response('could not deliver "Hola" to 525550109876', { status: 502 }));
 
     const client = new KapsoClient(config);
 
@@ -95,8 +95,36 @@ describe('KapsoClient', () => {
 
     expect(error).toBeInstanceOf(KapsoError);
     expect(error.status).toBe(502);
-    expect(error.message).toContain('upstream exploded');
+    expect(error.message).toBe('Kapso request failed with status 502');
     expect(error.code).toBeNull();
+  });
+
+  it('never puts an unrecognized JSON error body in the message', async () => {
+    mockFetch(
+      new Response(JSON.stringify({ detail: 'failed', to: '525550109876', text: 'Hola' }), {
+        status: 422,
+      })
+    );
+
+    const client = new KapsoClient(config);
+
+    const error = await client.sendText('525550109876', 'Hola').catch((err) => err);
+
+    expect(error).toBeInstanceOf(KapsoError);
+    expect(error.message).toBe('Kapso request failed with status 422');
+  });
+
+  it('names the error code when Kapso sends one without a message', async () => {
+    mockFetch(
+      new Response(JSON.stringify({ error: { code: 131047, to: '525550109876' } }), { status: 400 })
+    );
+
+    const client = new KapsoClient(config);
+
+    await expect(client.sendText('525550109876', 'Hola')).rejects.toMatchObject({
+      message: 'Kapso request failed with status 400 (code 131047)',
+      code: 131047,
+    });
   });
 
   it('refuses to send without a phone number id', async () => {

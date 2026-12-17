@@ -174,6 +174,8 @@ const DEFAULT_BASE_URL = 'https://api.pey.mx';
 const DEFAULT_MAX_RETRIES = 2;
 const DEFAULT_TIMEOUT_MS = 15_000;
 const BASE_BACKOFF_MS = 500;
+/** Longest wait between attempts: a webhook or the owner's reply is on hold meanwhile. */
+const MAX_BACKOFF_MS = 5_000;
 
 /** Statuses Pey uses to say "not processed, try again later". */
 const RETRYABLE_STATUSES = new Set([429, 503]);
@@ -420,15 +422,15 @@ function invalidParameter(message: string): PeyError {
   return new PeyError(message, { status: 400, type: 'INVALID_PARAMETER' });
 }
 
-/** Exponential backoff, or Pey's `Retry-After` (seconds) when present. */
+/** Exponential backoff, or Pey's `Retry-After` (seconds) when present, capped at `MAX_BACKOFF_MS`. */
 function backoffMs(attempt: number, retryAfter: string | null): number {
   const seconds = retryAfter === null ? NaN : Number(retryAfter);
 
   if (Number.isFinite(seconds) && seconds >= 0) {
-    return seconds * 1000;
+    return Math.min(seconds * 1000, MAX_BACKOFF_MS);
   }
 
-  return BASE_BACKOFF_MS * 2 ** attempt;
+  return Math.min(BASE_BACKOFF_MS * 2 ** attempt, MAX_BACKOFF_MS);
 }
 
 /** Transaction ids are not secret, but keep log lines groupable by route. */
