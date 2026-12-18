@@ -70,12 +70,11 @@ Reglas:
 
 ## Componentes (demo)
 
-Logo · Botón · Estado · Conversación de WhatsApp · Solicitud de cobro CoDi · Respaldo QR y enlace · Tarjeta de cita. En el repo viven como primitivas en `components/ui/*` y se ven en `/design`.
+Logo · Botón · Estado · Conversación de WhatsApp · Solicitud de cobro CoDi · Tarjeta de cita. En el repo viven como primitivas en `components/ui/*` y se ven en `/design`.
 
 ## Supuestos (por confirmar)
 
 1. **No hay logo previo**; el símbolo y el wordmark son propuesta.
 2. La notificación CoDi la dibuja **la app bancaria de cada cliente**, no Relay. Nosotros solo controlamos el concepto, el nombre del beneficiario y el monto. Hay que confirmar con la API de pey el largo máximo del concepto.
 3. Los mensajes de WhatsApp se ven con los colores de WhatsApp en el teléfono real; nuestro mockup usa la paleta de Relay para el pitch, no imita la interfaz de WhatsApp.
-4. Dominio del enlace de pago (`relay.mx/p/…`) es un marcador de posición.
-5. Nombres de negocios de ejemplo inventados: “Sun & Sea Nails” y “Barbería de la Costa”.
+4. Nombres de negocios de ejemplo inventados: “Sun & Sea Nails” y “Barbería de la Costa”.

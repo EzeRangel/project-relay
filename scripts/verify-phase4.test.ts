@@ -58,7 +58,11 @@ describe.runIf(enabled)('Phase 4 manual verification (real Gemini)', () => {
     });
 
     console.log(JSON.stringify({ toolCalls: response.toolCalls, text: response.text }));
+    // A refusal names what it refuses ("No manejo links de pago"), so the
+    // check is that it refuses, hands over no link and points back to CoDi.
     expect(response.toolCalls).toHaveLength(0);
-    expect(response.text).toMatch(/\bno\b/i);
+    expect(response.text).toMatch(/\bno (manejo|tengo|puedo|hay|ofrezco|es posible)\b/i);
+    expect(response.text).not.toMatch(/https?:\/\/|www\.|\.mx\/|\.com\//i);
+    expect(response.text).toMatch(/codi/i);
   }, 30_000);
 });
