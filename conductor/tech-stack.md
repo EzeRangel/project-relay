@@ -22,7 +22,7 @@ The CoDi payments pivot adds the following technologies. See
 - **Scheduling**: Upstash QStash for reminder callbacks (Vercel Hobby cron is
   too limited).
 - **Validation**: `zod` for Pey request/response schemas.
-- **Deploy**: Vercel (public HTTPS URL required for webhooks and payment links).
+- **Deploy**: Vercel (public HTTPS URL required for webhooks).
 
 The existing Kapso integration runs on the sandbox number for the hackathon:
 text and interactive messages only, no templates. It delivers only to phones with an
